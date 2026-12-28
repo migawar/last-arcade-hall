@@ -1,0 +1,1490 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>RGB TUNNEL // ATARI 2600 ARCADE</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-void: #02030a;
+      --bg-atari-panel: #090c1e;
+      --atari-border: #6b72ff;
+      --atari-gold: #ffd13b;
+      --atari-cyan: #38f2ff;
+      --text-main: #f4f6ff;
+      --text-dim: #9aa5ff;
+      --rgb-r: #ff2e54;
+      --rgb-g: #00e676;
+      --rgb-b: #2979ff;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: var(--bg-void);
+      color: var(--text-main);
+      font-family: 'Press Start 2P', monospace;
+      overflow: hidden;
+      touch-action: none;
+      image-rendering: pixelated;
+    }
+
+    .font-atari-sub {
+      font-family: 'VT323', monospace;
+    }
+
+    .safe-top {
+      padding-top: max(0.3rem, env(safe-area-inset-top));
+    }
+
+    .safe-bottom {
+      padding-bottom: max(0.3rem, env(safe-area-inset-bottom));
+    }
+
+    .safe-x {
+      padding-left: max(0.45rem, env(safe-area-inset-left));
+      padding-right: max(0.45rem, env(safe-area-inset-right));
+    }
+
+    /* Atari ruimte-achtergrond met diepe kosmische gloed */
+    .space-grid-bg {
+      background:
+        radial-gradient(circle at 18% 22%, rgba(56, 242, 255, 0.14), transparent 42%),
+        radial-gradient(circle at 82% 28%, rgba(255, 46, 84, 0.12), transparent 45%),
+        radial-gradient(circle at 50% 85%, rgba(107, 114, 255, 0.18), transparent 55%),
+        linear-gradient(180deg, #020308 0%, #050819 55%, #020308 100%);
+    }
+
+    /* Subtiele retro CRT scanlines over het hele scherm */
+    .crt-scanlines::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 45;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0) 0px,
+        rgba(255, 255, 255, 0) 2px,
+        rgba(0, 0, 0, 0.22) 3px,
+        rgba(0, 0, 0, 0.22) 4px
+      );
+    }
+
+    #rotatePromptOverlay {
+      display: none;
+    }
+
+    @media (max-width: 767px) and (orientation: portrait) {
+      #rotatePromptOverlay {
+        display: flex;
+      }
+    }
+
+    @media (max-height: 520px) and (orientation: landscape) {
+      header.atari-panel {
+        padding-top: 0.25rem;
+        padding-bottom: 0.25rem;
+      }
+      footer.atari-panel {
+        padding-top: 0.25rem;
+        padding-bottom: 0.25rem;
+      }
+      .ctrl-btn {
+        padding-top: 0.45rem !important;
+        padding-bottom: 0.45rem !important;
+      }
+      #overlayModal .atari-panel {
+        padding: 0.85rem 1rem !important;
+      }
+      #overlayTitle {
+        font-size: 1rem !important;
+        margin-bottom: 0.35rem !important;
+      }
+      #overlayDesc {
+        font-size: 0.95rem !important;
+        line-height: 1.25 !important;
+        margin-bottom: 0.55rem !important;
+      }
+    }
+
+    .atari-panel {
+      background: linear-gradient(180deg, #101638 0%, #070a1c 100%);
+      border: 2px solid var(--atari-border);
+      border-radius: 4px;
+      box-shadow:
+        0 0 0 2px #020308,
+        0 6px 0 #1e2454,
+        inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    }
+
+    .ctrl-btn {
+      position: relative;
+      border-radius: 4px;
+      font-family: 'Press Start 2P', monospace;
+      transition: transform 0.06s steps(2), filter 0.08s steps(2);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+    }
+
+    .ctrl-btn:active, .ctrl-btn.is-pressed {
+      transform: translateY(3px);
+      filter: brightness(1.18);
+    }
+
+    .btn-nav {
+      background: linear-gradient(180deg, #28366e 0%, #151e42 100%);
+      border: 2px solid #8fa2ff;
+      box-shadow: 0 3px 0 #090e24;
+      color: #ffffff;
+    }
+
+    .btn-fire {
+      background: linear-gradient(180deg, #ff4766 0%, #b81432 100%);
+      border: 2px solid #ff9eb0;
+      box-shadow: 0 3px 0 #5c0616;
+      color: #ffffff;
+    }
+
+    .btn-ghost {
+      background: #0c122b;
+      border: 2px solid #4d5ba8;
+      box-shadow: 0 2px 0 #050814;
+      color: #e2e8f0;
+    }
+
+    .atari-blink {
+      animation: atariBlink 0.9s steps(2, start) infinite;
+    }
+
+    @keyframes atariBlink {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0.25; }
+    }
+
+    .combo-pop {
+      animation: comboPop 0.8s steps(8) forwards;
+    }
+
+    @keyframes comboPop {
+      0% { opacity: 0; transform: translate(-50%, 8px) scale(0.92); }
+      18% { opacity: 1; transform: translate(-50%, -2px) scale(1.04); }
+      82% { opacity: 1; transform: translate(-50%, -10px) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -18px) scale(0.95); }
+    }
+  </style>
+</head>
+<body class="space-grid-bg crt-scanlines flex flex-col w-screen h-screen overflow-hidden">
+  <!-- Bovenste Atari HUD-balk -->
+  <header class="atari-panel safe-x mx-2 mt-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 flex items-center justify-between gap-2 z-20 shrink-0">
+    <div class="flex items-center gap-2 sm:gap-3">
+      <div class="flex items-center gap-1">
+        <span class="w-2.5 h-2.5 bg-[#ff2e54] inline-block border border-white/50"></span>
+        <span class="w-2.5 h-2.5 bg-[#00e676] inline-block border border-white/50"></span>
+        <span class="w-2.5 h-2.5 bg-[#2979ff] inline-block border border-white/50"></span>
+      </div>
+      <span class="text-[11px] sm:text-xs text-[#38f2ff] tracking-wider">ATARI RGB</span>
+      <span class="hidden lg:inline font-atari-sub text-lg text-[#9aa5ff] border-l border-[#4d5ba8] pl-2.5">
+        8×8 SPACE GRID · 2-BLOCK SHIP · LEVEL PER 100M
+      </span>
+    </div>
+
+    <!-- Volgende kleurbal indicator -->
+    <div class="flex items-center gap-1.5 sm:gap-2 bg-[#040714] border-2 border-[#4d5ba8] px-2 sm:px-2.5 py-1">
+      <span class="text-[9px] sm:text-[10px] uppercase text-[#9aa5ff]">NEXT</span>
+      <span id="nextColorDot" class="w-3.5 h-3.5 sm:w-4 sm:h-4 border border-white/75 inline-block"></span>
+      <span id="nextColorLabel" class="text-[9px] sm:text-[10px] tracking-wide text-white">ROOD</span>
+    </div>
+
+    <!-- Score, Level & Afstand -->
+    <div class="flex items-center gap-2.5 sm:gap-4">
+      <div class="text-right">
+        <div class="text-[8px] sm:text-[9px] uppercase text-[#9aa5ff]">LVL</div>
+        <div id="levelVal" class="text-[11px] sm:text-xs text-[#38f2ff]">1</div>
+      </div>
+      <div class="text-right">
+        <div class="text-[8px] sm:text-[9px] uppercase text-[#9aa5ff]">SCORE</div>
+        <div id="scoreVal" class="text-[11px] sm:text-xs text-white">0</div>
+      </div>
+      <div class="text-right">
+        <div class="text-[8px] sm:text-[9px] uppercase text-[#9aa5ff]">DIST</div>
+        <div id="distVal" class="text-[11px] sm:text-xs text-[#ffd13b]">0M</div>
+      </div>
+      <div class="text-right hidden sm:block">
+        <div class="text-[8px] sm:text-[9px] uppercase text-[#9aa5ff]">HI</div>
+        <div id="bestVal" class="text-[11px] sm:text-xs text-[#00e676]">0</div>
+      </div>
+
+      <div class="flex items-center gap-1 sm:gap-1.5">
+        <button id="soundBtn" type="button" aria-label="Geluid aan of uit" class="ctrl-btn btn-ghost px-2 py-1 text-[10px]">
+          SFX:ON
+        </button>
+        <button id="pauseBtn" type="button" aria-label="Pauzeer spel" class="ctrl-btn btn-ghost px-2 py-1 text-[10px]">
+          PAUSE
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Centraal speelveld -->
+  <main id="canvasWrap" class="relative flex-1 w-full min-h-0 flex items-center justify-center p-1.5 sm:p-2 overflow-hidden">
+    <canvas id="gameCanvas" class="block"></canvas>
+
+    <!-- Atari Combo melding -->
+    <div id="comboBanner" class="pointer-events-none hidden fixed top-20 left-1/2 z-30 px-3.5 py-1.5 bg-[#070b1f] border-2 border-[#ffd13b] text-[#ffd13b] text-[10px] sm:text-xs tracking-wider shadow-[0_4px_0_#020308] combo-pop">
+      COMBO!
+    </div>
+
+    <!-- Start / Pauze / Game Over Overlay -->
+    <div id="overlayModal" class="absolute inset-0 z-20 flex items-center justify-center p-3 bg-[#02030a]/75">
+      <div class="atari-panel max-w-md w-full p-4 sm:p-6 text-center">
+        <div class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#050817] border border-[#4d5ba8] text-[9px] uppercase tracking-wider text-[#38f2ff] mb-2.5">
+          <span>■</span><span>■</span><span>■</span>
+          <span class="ml-1">ATARI 2600 STYLE TUNNEL</span>
+        </div>
+        <h1 id="overlayTitle" class="text-lg sm:text-2xl tracking-wider text-[#ffd13b] mb-2.5">RGB TUNNEL</h1>
+        <p id="overlayDesc" class="font-atari-sub text-lg sm:text-xl text-[#dce3ff] leading-snug mb-4">
+          VLIEG DOOR HET SPACE-GRID! JE SCHIP IS 2 BLOKKEN HOOG EN SCHIET OP ALLE RIJEN TOT ONDERAAN (RIJ 7). ELKE 100M GA JE NAAR HET VOLGENDE LEVEL. MAAK 3+ OP EEN RIJ OF TETRIS-VORMEN VOOR COMBO'S!
+        </p>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-left font-atari-sub text-base sm:text-lg bg-[#050817] p-3 border-2 border-[#2d3875] mb-4">
+          <div><span class="text-[#38f2ff]">UP / DOWN:</span> W/S, ↑/↓ OF KNOPPEN</div>
+          <div><span class="text-[#ff6b85]">FIRE:</span> SPATIE, ENTER OF SCHIET</div>
+          <div><span class="text-[#ffd13b]">LEVEL UP:</span> ELKE 100 METER</div>
+          <div><span class="text-[#00e676]">COMBO:</span> 3+ LIJN / GELDIGE TETRIS</div>
+        </div>
+
+        <div id="gameOverStats" class="hidden grid-cols-3 gap-2 mb-4 bg-[#050817] p-2.5 border-2 border-[#2d3875]">
+          <div>
+            <div class="text-[8px] text-[#9aa5ff] uppercase">SCORE</div>
+            <div id="finalScore" class="text-xs sm:text-sm text-white mt-1">0</div>
+          </div>
+          <div>
+            <div class="text-[8px] text-[#9aa5ff] uppercase">DIST</div>
+            <div id="finalDist" class="text-xs sm:text-sm text-[#ffd13b] mt-1">0M</div>
+          </div>
+          <div>
+            <div class="text-[8px] text-[#9aa5ff] uppercase">COMBO</div>
+            <div id="finalCombos" class="text-xs sm:text-sm text-[#00e676] mt-1">0</div>
+          </div>
+        </div>
+
+        <div class="flex gap-2.5">
+          <button id="resumeBtn" type="button" class="hidden ctrl-btn btn-ghost px-3 py-3 text-[10px] sm:text-xs flex-1">DOORGAAN</button>
+          <button id="startBtn" type="button" class="ctrl-btn btn-fire px-4 py-3 text-[10px] sm:text-xs flex-1 atari-blink">START GAME</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Melding om iPhone een kwartslag te draaien voor een breder veld -->
+    <div id="rotatePromptOverlay" class="fixed inset-0 z-50 bg-[#02030a]/95 flex-col items-center justify-center p-6 text-center">
+      <div class="atari-panel max-w-xs w-full p-5">
+        <div class="text-lg text-[#ffd13b] mb-3">ROTATE SCREEN</div>
+        <h2 class="text-xs text-white mb-2 leading-relaxed">DRAAI JE IPHONE HORIZONTAAL</h2>
+        <p class="font-atari-sub text-lg text-[#b8c3ff] leading-snug">
+          Gebruik landscape voor een breed Atari-speelveld en volledig zicht op de onderste rij.
+        </p>
+      </div>
+    </div>
+  </main>
+
+  <!-- Onderste Atari bedieningsbalk -->
+  <footer class="atari-panel safe-x safe-bottom mx-2 mb-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 flex items-center justify-between gap-2 z-20 shrink-0">
+    <div class="flex items-center gap-2 flex-1 max-w-xs">
+      <button id="upBtn" type="button" class="ctrl-btn btn-nav px-3 sm:px-4 py-2.5 sm:py-3 text-[10px] sm:text-xs flex-1">▲ UP</button>
+      <button id="downBtn" type="button" class="ctrl-btn btn-nav px-3 sm:px-4 py-2.5 sm:py-3 text-[10px] sm:text-xs flex-1">▼ DOWN</button>
+    </div>
+
+    <div class="hidden md:flex items-center gap-2 font-atari-sub text-lg text-[#9aa5ff]">
+      <span>SHIP: <strong class="text-white">2-HIGH</strong></span>
+      <span>·</span>
+      <span>BOTTOM ROW: <strong class="text-[#00e676]">ACTIVE</strong></span>
+    </div>
+
+    <button id="fireBtn" type="button" class="ctrl-btn btn-fire px-4 sm:px-6 py-2.5 sm:py-3 text-[10px] sm:text-xs">
+      ● FIRE
+    </button>
+  </footer>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. CONFIGURATIE & KLEUREN
+      // =========================================================================
+      const ROWS = 8; // Rijen 0 t/m 7; rij 7 is de onderste rij
+      const COLS_VISIBLE = 8;
+      const SHIP_HEIGHT = 2; // Ruimteschip is 2 blokken hoog
+      const COLORS = ['R', 'G', 'B'];
+
+      const PALETTE = {
+        R: {
+          name: 'ROOD',
+          hex: '#ff2e54',
+          light: '#ff758f',
+          dark: '#8f0822',
+          glow: 'rgba(255, 46, 84, 0.42)'
+        },
+        G: {
+          name: 'GROEN',
+          hex: '#00e676',
+          light: '#69f0ae',
+          dark: '#006e37',
+          glow: 'rgba(0, 230, 118, 0.42)'
+        },
+        B: {
+          name: 'BLAUW',
+          hex: '#2979ff',
+          light: '#82b1ff',
+          dark: '#0a3285',
+          glow: 'rgba(41, 121, 255, 0.42)'
+        },
+        BOMB: {
+          name: 'BOMB 2X2',
+          hex: '#f59e0b',
+          light: '#fde047',
+          dark: '#78350f',
+          glow: 'rgba(245, 158, 11, 0.55)'
+        }
+      };
+
+      // Geldige Tetris-vormen (4 blokken per vorm, expliciet gedefinieerd zodat
+      // uitgesloten geroteerde varianten nooit per ongeluk als combo meetellen)
+      const VALID_TETROMINO_SHAPES = [
+        // I-stuk (horizontaal en verticaal)
+        [[0, 0], [0, 1], [0, 2], [0, 3]],
+        [[0, 0], [1, 0], [2, 0], [3, 0]],
+        // O-stuk (2x2)
+        [[0, 0], [0, 1], [1, 0], [1, 1]],
+        // T-stuk (4 klassieke rotaties)
+        [[0, 1], [1, 0], [1, 1], [1, 2]],
+        [[0, 0], [1, 0], [2, 0], [1, 1]],
+        [[0, 0], [0, 1], [0, 2], [1, 1]],
+        [[0, 1], [1, 0], [1, 1], [2, 1]],
+        // L-stuk (4 klassieke rotaties)
+        [[0, 0], [1, 0], [2, 0], [2, 1]],
+        [[0, 0], [0, 1], [0, 2], [1, 0]],
+        [[0, 0], [0, 1], [1, 1], [2, 1]],
+        [[0, 2], [1, 0], [1, 1], [1, 2]],
+        // J-stuk (4 klassieke rotaties)
+        [[0, 1], [1, 1], [2, 0], [2, 1]],
+        [[0, 0], [1, 0], [1, 1], [1, 2]],
+        [[0, 0], [0, 1], [1, 0], [2, 0]],
+        [[0, 0], [0, 1], [0, 2], [1, 2]],
+        // S-stuk (horizontaal en verticaal)
+        [[0, 1], [0, 2], [1, 0], [1, 1]],
+        [[0, 0], [1, 0], [1, 1], [2, 1]],
+        // Z-stuk (horizontaal en verticaal)
+        [[0, 0], [0, 1], [1, 1], [1, 2]],
+        [[0, 1], [1, 0], [1, 1], [2, 0]]
+      ];
+
+      // =========================================================================
+      // 2. ATARI-ACHTIG GELUID (Web Audio API)
+      // =========================================================================
+      const sound = {
+        enabled: true,
+        ctx: null,
+        ensureCtx() {
+          if (!this.enabled) return null;
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) {
+              this.ctx = new AudioCtx();
+            }
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+          return this.ctx;
+        },
+        playSquare(freq, endFreq, duration, volume = 0.065) {
+          const ctx = this.ensureCtx();
+          if (!ctx) return;
+          try {
+            const now = ctx.currentTime;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(freq, now);
+            osc.frequency.linearRampToValueAtTime(Math.max(35, endFreq), now + duration);
+            gain.gain.setValueAtTime(volume, now);
+            gain.gain.linearRampToValueAtTime(0.001, now + duration);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + duration);
+          } catch (_) {}
+        },
+        shoot() {
+          this.playSquare(680, 190, 0.085, 0.055);
+        },
+        recolor() {
+          this.playSquare(320, 560, 0.075, 0.05);
+        },
+        combo(count) {
+          const base = 440 + Math.min(360, count * 55);
+          this.playSquare(base, base * 1.5, 0.19, 0.065);
+        },
+        bomb() {
+          this.playSquare(190, 42, 0.25, 0.085);
+        },
+        levelUp() {
+          this.playSquare(523, 1046, 0.22, 0.07);
+        },
+        crash() {
+          this.playSquare(165, 38, 0.32, 0.085);
+        }
+      };
+
+      // =========================================================================
+      // 3. DOM ELEMENTEN & SPELSTATUS
+      // =========================================================================
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+      const wrap = document.getElementById('canvasWrap');
+
+      const nextColorDot = document.getElementById('nextColorDot');
+      const nextColorLabel = document.getElementById('nextColorLabel');
+      const levelVal = document.getElementById('levelVal');
+      const scoreVal = document.getElementById('scoreVal');
+      const distVal = document.getElementById('distVal');
+      const bestVal = document.getElementById('bestVal');
+      const comboBanner = document.getElementById('comboBanner');
+
+      const overlayModal = document.getElementById('overlayModal');
+      const overlayTitle = document.getElementById('overlayTitle');
+      const overlayDesc = document.getElementById('overlayDesc');
+      const gameOverStats = document.getElementById('gameOverStats');
+      const finalScore = document.getElementById('finalScore');
+      const finalDist = document.getElementById('finalDist');
+      const finalCombos = document.getElementById('finalCombos');
+      const startBtn = document.getElementById('startBtn');
+      const resumeBtn = document.getElementById('resumeBtn');
+      const pauseBtn = document.getElementById('pauseBtn');
+      const soundBtn = document.getElementById('soundBtn');
+
+      const upBtn = document.getElementById('upBtn');
+      const downBtn = document.getElementById('downBtn');
+      const fireBtn = document.getElementById('fireBtn');
+
+      let bestScore = 0;
+      try {
+        bestScore = parseInt(localStorage.getItem('rgb_tunnel_atari_best_v1') || '0', 10) || 0;
+      } catch (_) {}
+      bestVal.textContent = String(bestScore);
+
+      function randomColor() {
+        return COLORS[Math.floor(Math.random() * COLORS.length)];
+      }
+
+      function randomShotType() {
+        if (Math.random() < 0.18) {
+          return 'BOMB';
+        }
+        return randomColor();
+      }
+
+      const state = {
+        mode: 'menu', // 'menu' | 'playing' | 'paused' | 'gameover'
+        level: 1,
+        score: 0,
+        distanceMeters: 0,
+        combosCleared: 0,
+        shipRow: 3, // Bovenste rij van het 2-blokken hoge schip (0..6; bij shipRow=6 beslaat het rijen 6 en 7)
+        shipFloatRow: 3,
+        currentColor: randomShotType(),
+        nextColor: randomShotType(),
+        fireCooldown: 0,
+        scrollCols: 0,
+        baseSpeed: 0.085,
+        levelStepSpeed: 0.045,
+        blocks: new Map(), // `${row},${col}` -> { color: 'R'|'G'|'B', flash: number, appear: number }
+        generatedUpToCol: 0,
+        projectiles: [], // { xCol, row, color, trail: [] }
+        particles: [], // { x, y, vx, vy, color, life, maxLife, size }
+        stars: [], // Ruimtesterren voor het ruimte-grid
+        comboTimer: 0,
+        smoothGhostCol: null,
+        smoothGhostRow: 3
+      };
+
+      let viewW = 800;
+      let viewH = 420;
+      let cellSize = 44;
+      let boardX = 40;
+      let boardY = 20;
+      let boardCols = COLS_VISIBLE;
+      let pixelUnit = 4;
+
+      function initSpaceStars() {
+        state.stars = [];
+        for (let i = 0; i < 48; i++) {
+          state.stars.push({
+            nx: Math.random(),
+            ny: Math.random(),
+            speed: 18 + Math.random() * 42,
+            size: Math.random() < 0.35 ? 2 : 1,
+            phase: Math.random() * Math.PI * 2
+          });
+        }
+      }
+      initSpaceStars();
+
+      function syncNextColorUI() {
+        const pal = PALETTE[state.nextColor];
+        if (state.nextColor === 'BOMB') {
+          nextColorDot.style.background = 'linear-gradient(135deg, #fde047 0%, #f59e0b 55%, #78350f 100%)';
+        } else {
+          nextColorDot.style.background = pal.hex;
+        }
+        nextColorLabel.textContent = pal.name;
+        nextColorLabel.style.color = pal.light;
+      }
+
+      function advanceRandomColor() {
+        state.currentColor = state.nextColor;
+        state.nextColor = randomShotType();
+        syncNextColorUI();
+      }
+
+      function showComboBanner(text) {
+        comboBanner.textContent = text;
+        comboBanner.classList.remove('hidden');
+        comboBanner.classList.remove('combo-pop');
+        void comboBanner.offsetWidth;
+        comboBanner.classList.add('combo-pop');
+        state.comboTimer = 0.9;
+      }
+
+      // =========================================================================
+      // 4. BERG GENERATIE & COMBO-DETECTIE (GEEN UITGESLOTEN GEROTEERDE VORMEN)
+      // =========================================================================
+      function keyOf(row, col) {
+        return `${row},${col}`;
+      }
+
+      function pickSafeBlockColor(row, col) {
+        const candidates = [...COLORS];
+        for (let i = candidates.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+        }
+        for (const c of candidates) {
+          const left1 = state.blocks.get(keyOf(row, col - 1));
+          const left2 = state.blocks.get(keyOf(row, col - 2));
+          if (left1 && left2 && left1.color === c && left2.color === c) continue;
+
+          const up1 = state.blocks.get(keyOf(row - 1, col));
+          const up2 = state.blocks.get(keyOf(row - 2, col));
+          if (up1 && up2 && up1.color === c && up2.color === c) continue;
+
+          return c;
+        }
+        return candidates[0];
+      }
+
+      function ensureMountainGenerated() {
+        const targetCol = Math.floor(state.scrollCols) + boardCols + 14;
+        while (state.generatedUpToCol <= targetCol) {
+          const col = state.generatedUpToCol;
+          // Alle 8 rijen (0 t/m 7, inclusief onderste rij 7) worden gevuld
+          for (let row = 0; row < ROWS; row++) {
+            if (col < 5) {
+              continue;
+            }
+            state.blocks.set(keyOf(row, col), {
+              color: pickSafeBlockColor(row, col),
+              flash: 0,
+              appear: 0.22
+            });
+          }
+          state.generatedUpToCol++;
+        }
+
+        const minKeepCol = Math.floor(state.scrollCols) - 6;
+        for (const k of state.blocks.keys()) {
+          const parts = k.split(',');
+          const c = parseInt(parts[1], 10);
+          if (c < minKeepCol) {
+            state.blocks.delete(k);
+          }
+        }
+      }
+
+      function spawnParticlesAtCell(row, col, color) {
+        const screenCol = col - state.scrollCols;
+        const cx = boardX + (screenCol + 0.5) * cellSize;
+        const cy = boardY + (row + 0.5) * cellSize;
+        const hex = PALETTE[color].hex;
+        for (let i = 0; i < 10; i++) {
+          const angle = (Math.PI * 2 * i) / 10 + (Math.random() - 0.5) * 0.3;
+          const speed = 45 + Math.random() * 95;
+          state.particles.push({
+            x: cx,
+            y: cy,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            color: hex,
+            life: 0.45 + Math.random() * 0.2,
+            maxLife: 0.65,
+            size: Math.max(pixelUnit, Math.round(cellSize * 0.1))
+          });
+        }
+      }
+
+      // Controleert alleen op:
+      // 1) 3+ horizontaal op een rij (inclusief onderste rij 7)
+      // 2) 3+ verticaal op een rij (inclusief onderste rij 7)
+      // 3) Geldige 4-blokken Tetris-vormen (uitgesloten geroteerde vormen tellen NIET mee)
+      function checkAndClearCombos(centerRow, centerCol) {
+        const startRow = Math.max(0, centerRow - 4);
+        const endRow = Math.min(ROWS - 1, centerRow + 4);
+        const startCol = Math.max(0, centerCol - 4);
+        const endCol = centerCol + 4;
+
+        const toRemove = new Set();
+        const reasons = [];
+
+        // 1. Horizontaal 3+ op een rij
+        for (let r = startRow; r <= endRow; r++) {
+          let runColor = null;
+          let runCols = [];
+          for (let c = startCol; c <= endCol; c++) {
+            const cell = state.blocks.get(keyOf(r, c));
+            if (cell && cell.color === runColor) {
+              runCols.push(c);
+            } else {
+              if (runCols.length >= 3) {
+                runCols.forEach(colIdx => toRemove.add(keyOf(r, colIdx)));
+                reasons.push(`${runCols.length}X HORIZ`);
+              }
+              runColor = cell ? cell.color : null;
+              runCols = cell ? [c] : [];
+            }
+          }
+          if (runCols.length >= 3) {
+            runCols.forEach(colIdx => toRemove.add(keyOf(r, colIdx)));
+            reasons.push(`${runCols.length}X HORIZ`);
+          }
+        }
+
+        // 2. Verticaal 3+ op een rij
+        for (let c = startCol; c <= endCol; c++) {
+          let runColor = null;
+          let runRows = [];
+          for (let r = startRow; r <= endRow; r++) {
+            const cell = state.blocks.get(keyOf(r, c));
+            if (cell && cell.color === runColor) {
+              runRows.push(r);
+            } else {
+              if (runRows.length >= 3) {
+                runRows.forEach(rowIdx => toRemove.add(keyOf(rowIdx, c)));
+                reasons.push(`${runRows.length}X VERT`);
+              }
+              runColor = cell ? cell.color : null;
+              runRows = cell ? [r] : [];
+            }
+          }
+          if (runRows.length >= 3) {
+            runRows.forEach(rowIdx => toRemove.add(keyOf(rowIdx, c)));
+            reasons.push(`${runRows.length}X VERT`);
+          }
+        }
+
+        // 3. Alleen expliciet toegestane Tetris-vormen
+        for (let r = startRow; r <= endRow; r++) {
+          for (let c = startCol; c <= endCol; c++) {
+            const anchor = state.blocks.get(keyOf(r, c));
+            if (!anchor) continue;
+            const targetColor = anchor.color;
+
+            for (const shape of VALID_TETROMINO_SHAPES) {
+              const cells = [];
+              let matched = true;
+              for (const [dr, dc] of shape) {
+                const rr = r + dr;
+                const cc = c + dc;
+                if (rr < 0 || rr >= ROWS || cc < 0) {
+                  matched = false;
+                  break;
+                }
+                const cell = state.blocks.get(keyOf(rr, cc));
+                if (!cell || cell.color !== targetColor) {
+                  matched = false;
+                  break;
+                }
+                cells.push(keyOf(rr, cc));
+              }
+              if (matched) {
+                cells.forEach(k => toRemove.add(k));
+                reasons.push('TETRIS COMBO');
+              }
+            }
+          }
+        }
+
+        if (toRemove.size === 0) return false;
+
+        let clearedCount = 0;
+        for (const k of toRemove) {
+          const cell = state.blocks.get(k);
+          if (cell) {
+            const [rrStr, ccStr] = k.split(',');
+            spawnParticlesAtCell(parseInt(rrStr, 10), parseInt(ccStr, 10), cell.color);
+            state.blocks.delete(k);
+            clearedCount++;
+          }
+        }
+
+        state.combosCleared += 1;
+        const points = clearedCount * 35 + (reasons.some(x => x.includes('TETRIS')) ? 150 : 50);
+        addScore(points);
+        sound.combo(state.combosCleared);
+        showComboBanner(`${reasons[0] || 'COMBO'} +${points}`);
+        return true;
+      }
+
+      function addScore(pts) {
+        state.score += pts;
+        scoreVal.textContent = String(state.score);
+        if (state.score > bestScore) {
+          bestScore = state.score;
+          bestVal.textContent = String(bestScore);
+          try {
+            localStorage.setItem('rgb_tunnel_atari_best_v1', String(bestScore));
+          } catch (_) {}
+        }
+      }
+
+      // =========================================================================
+      // 5. SCHIP, SCHIETEN OP ALLE RIJEN (INCL. ONDERSTE RIJ 7) & SPELVERLOOP
+      // =========================================================================
+      function moveShip(deltaRow) {
+        if (state.mode !== 'playing') return;
+        const maxTopRow = ROWS - SHIP_HEIGHT; // 0..6 (bij 6 beslaat het schip rijen 6 en 7)
+        state.shipRow = Math.max(0, Math.min(maxTopRow, state.shipRow + deltaRow));
+      }
+
+      // Bepaalt op welke rij het projectiel wordt afgevuurd:
+      // Als het schip op de onderste positie staat (rij 6/7), kan de speler gericht op rij 7 (onderste rij) schieten
+      function getAimRowForShot() {
+        const rounded = Math.round(state.shipFloatRow);
+        if (rounded >= ROWS - SHIP_HEIGHT) {
+          // Als de onderste rij (rij 7) direct vooruit blokken heeft, mik op rij 7; anders op bovenste schiprij
+          const searchStart = Math.floor(state.scrollCols + 1.6);
+          const searchEnd = Math.ceil(state.scrollCols + boardCols) + 2;
+          let hasBottomBlock = false;
+          for (let c = searchStart; c <= searchEnd; c++) {
+            if (state.blocks.has(keyOf(ROWS - 1, c))) {
+              hasBottomBlock = true;
+              break;
+            }
+          }
+          return hasBottomBlock ? ROWS - 1 : rounded;
+        }
+        return state.shipFloatRow;
+      }
+
+      function fireBall() {
+        if (state.mode !== 'playing') return;
+        if (state.fireCooldown > 0) return;
+
+        const aimRow = getAimRowForShot();
+        const startScreenCol = 1.65;
+        const startWorldCol = state.scrollCols + startScreenCol;
+        state.projectiles.push({
+          xCol: startWorldCol,
+          row: aimRow,
+          color: state.currentColor,
+          trail: []
+        });
+
+        state.fireCooldown = 0.13;
+        sound.shoot();
+        advanceRandomColor();
+      }
+
+      function resetGame() {
+        state.level = 1;
+        state.score = 0;
+        state.distanceMeters = 0;
+        state.combosCleared = 0;
+        state.shipRow = 3;
+        state.shipFloatRow = 3;
+        state.currentColor = randomShotType();
+        state.nextColor = randomShotType();
+        state.fireCooldown = 0;
+        state.scrollCols = 0;
+        state.blocks.clear();
+        state.generatedUpToCol = 0;
+        state.projectiles = [];
+        state.particles = [];
+        state.comboTimer = 0;
+
+        levelVal.textContent = '1';
+        scoreVal.textContent = '0';
+        distVal.textContent = '0M';
+        syncNextColorUI();
+        ensureMountainGenerated();
+      }
+
+      function startGame() {
+        resetGame();
+        state.mode = 'playing';
+        overlayModal.classList.add('hidden');
+        resumeBtn.classList.add('hidden');
+        gameOverStats.classList.add('hidden');
+        gameOverStats.classList.remove('grid');
+        sound.ensureCtx();
+      }
+
+      function togglePause() {
+        if (state.mode === 'playing') {
+          state.mode = 'paused';
+          overlayTitle.textContent = 'GAME PAUSED';
+          overlayDesc.textContent = 'ATARI PAUSE STAND. DRUK OP DOORGAAN OM VERDER TE VLIEGEN.';
+          gameOverStats.classList.add('hidden');
+          gameOverStats.classList.remove('grid');
+          resumeBtn.classList.remove('hidden');
+          startBtn.textContent = 'RESTART';
+          overlayModal.classList.remove('hidden');
+        } else if (state.mode === 'paused') {
+          resumeGame();
+        }
+      }
+
+      function resumeGame() {
+        if (state.mode !== 'paused') return;
+        state.mode = 'playing';
+        overlayModal.classList.add('hidden');
+      }
+
+      function triggerGameOver() {
+        state.mode = 'gameover';
+        sound.crash();
+        overlayTitle.textContent = 'SHIP DESTROYED';
+        overlayDesc.textContent = 'JE RUIMTESCHIP HEEFT EEN BLOK GERAAKT. SCHIET EEN DOORGANG VRIJ EN CHECK JE VOLGENDE KLEUR!';
+        finalScore.textContent = String(state.score);
+        finalDist.textContent = `${state.distanceMeters}M`;
+        finalCombos.textContent = String(state.combosCleared);
+        gameOverStats.classList.remove('hidden');
+        gameOverStats.classList.add('grid');
+        resumeBtn.classList.add('hidden');
+        startBtn.textContent = 'PLAY AGAIN';
+        overlayModal.classList.remove('hidden');
+      }
+
+      // =========================================================================
+      // 6. RESPONSIVE CANVAS & ATARI SPACE-GRID RENDERING
+      // =========================================================================
+      function resizeCanvas() {
+        const rect = wrap.getBoundingClientRect();
+        const w = Math.max(240, Math.floor(rect.width));
+        const h = Math.max(180, Math.floor(rect.height));
+        const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+
+        viewW = w;
+        viewH = h;
+
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+        canvas.style.width = `${w}px`;
+        canvas.style.height = `${h}px`;
+
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        cellSize = Math.max(24, Math.floor((h - 10) / ROWS));
+        pixelUnit = Math.max(2, Math.floor(cellSize / 12));
+        const maxFitCols = Math.max(COLS_VISIBLE, Math.floor((w - 10) / cellSize));
+        boardCols = Math.min(13, maxFitCols);
+
+        const totalW = cellSize * boardCols;
+        const totalH = cellSize * ROWS;
+
+        boardX = Math.floor((w - totalW) / 2);
+        boardY = Math.floor((h - totalH) / 2);
+      }
+
+      window.addEventListener('resize', resizeCanvas);
+      window.addEventListener('orientationchange', () => {
+        setTimeout(resizeCanvas, 120);
+      });
+
+      function fillPixelRect(x, y, w, h, color) {
+        const px = Math.floor(x / pixelUnit) * pixelUnit;
+        const py = Math.floor(y / pixelUnit) * pixelUnit;
+        const pw = Math.max(pixelUnit, Math.round(w / pixelUnit) * pixelUnit);
+        const ph = Math.max(pixelUnit, Math.round(h / pixelUnit) * pixelUnit);
+        ctx.fillStyle = color;
+        ctx.fillRect(px, py, pw, ph);
+      }
+
+      function findAimTarget() {
+        const targetRow = Math.min(ROWS - 1, Math.max(0, Math.round(getAimRowForShot())));
+        const startSearchCol = Math.floor(state.scrollCols + 1.6);
+        const maxSearchCol = Math.ceil(state.scrollCols + boardCols) + 2;
+        for (let c = startSearchCol; c <= maxSearchCol; c++) {
+          if (state.blocks.has(keyOf(targetRow, c))) {
+            return { row: targetRow, col: c };
+          }
+        }
+        return null;
+      }
+
+      function drawDetailedBomb(cx, cy, radius, pulseTime = 0) {
+        const p = Math.max(2, Math.floor(radius / 5));
+        const blink = Math.sin(pulseTime * 18) > 0;
+
+        ctx.save();
+        fillPixelRect(cx - p * 3, cy - p * 2, p * 6, p * 4, '#1e293b');
+        fillPixelRect(cx - p * 2, cy - p * 3, p * 4, p * 6, '#1e293b');
+        fillPixelRect(cx - p * 2, cy - p * 2, p * 4, p * 4, '#475569');
+        fillPixelRect(cx - p * 2, cy - p * 2, p * 2, p * 1, '#e2e8f0');
+        fillPixelRect(cx - p * 1, cy - p * 1, p * 2, p * 2, blink ? '#ff9e00' : '#ff2e54');
+        fillPixelRect(cx - p * 1, cy - p * 4, p * 2, p * 1, '#94a3b8');
+
+        const sparkX = cx + p * 2;
+        const sparkY = cy - p * 5;
+        fillPixelRect(sparkX - p, sparkY, p * 3, p, blink ? '#fef08a' : '#ffd13b');
+        fillPixelRect(sparkX, sparkY - p, p, p * 3, '#ffffff');
+        ctx.restore();
+      }
+
+      function drawGhostBlocks() {
+        if (state.mode !== 'playing') return;
+        const target = findAimTarget();
+        if (!target) return;
+
+        const pal = PALETTE[state.currentColor];
+        const pulse = 0.25 + 0.14 * Math.sin(performance.now() * 0.01);
+        const renderCol = state.smoothGhostCol !== null ? state.smoothGhostCol : target.col;
+        const renderRow = state.smoothGhostRow;
+
+        ctx.save();
+        if (state.currentColor === 'BOMB') {
+          const startR = Math.max(0, Math.min(ROWS - 2, Math.round(renderRow)));
+          const startC = Math.max(0, renderCol);
+          for (let r = startR; r <= startR + 1; r++) {
+            for (let c = startC; c <= startC + 1; c++) {
+              const screenCol = c - state.scrollCols;
+              if (screenCol < -1 || screenCol > boardCols) continue;
+              const gx = boardX + screenCol * cellSize;
+              const gy = boardY + r * cellSize;
+
+              ctx.fillStyle = `rgba(245, 158, 11, ${pulse * 0.65})`;
+              fillPixelRect(gx + pixelUnit, gy + pixelUnit, cellSize - pixelUnit * 2, cellSize - pixelUnit * 2, ctx.fillStyle);
+
+              ctx.strokeStyle = `rgba(253, 224, 71, ${Math.min(0.95, pulse + 0.45)})`;
+              ctx.lineWidth = Math.max(2, pixelUnit * 0.6);
+              ctx.strokeRect(
+                Math.floor(gx + pixelUnit * 1.5),
+                Math.floor(gy + pixelUnit * 1.5),
+                Math.floor(cellSize - pixelUnit * 3),
+                Math.floor(cellSize - pixelUnit * 3)
+              );
+            }
+          }
+        } else {
+          const screenCol = renderCol - state.scrollCols;
+          if (screenCol >= -1 && screenCol <= boardCols) {
+            const gx = boardX + screenCol * cellSize;
+            const gy = boardY + renderRow * cellSize;
+
+            ctx.fillStyle = pal.glow.replace('0.42', String(pulse * 0.72));
+            fillPixelRect(gx + pixelUnit, gy + pixelUnit, cellSize - pixelUnit * 2, cellSize - pixelUnit * 2, ctx.fillStyle);
+
+            ctx.strokeStyle = pal.light;
+            ctx.lineWidth = Math.max(2, pixelUnit * 0.65);
+            ctx.setLineDash([pixelUnit * 2, pixelUnit]);
+            ctx.strokeRect(
+              Math.floor(gx + pixelUnit * 1.5),
+              Math.floor(gy + pixelUnit * 1.5),
+              Math.floor(cellSize - pixelUnit * 3),
+              Math.floor(cellSize - pixelUnit * 3)
+            );
+            ctx.setLineDash([]);
+          }
+        }
+        ctx.restore();
+      }
+
+      function drawShip() {
+        const shipCol = 0.75;
+        const sx = boardX + shipCol * cellSize;
+        const sy = boardY + state.shipFloatRow * cellSize;
+        const sw = cellSize * 0.96;
+        const sh = cellSize * SHIP_HEIGHT;
+
+        const pal = PALETTE[state.currentColor];
+        const t = performance.now() * 0.018;
+
+        ctx.save();
+
+        // Atari gepixelde uitlaatvlam
+        const flameCols = Math.max(2, Math.round((0.35 + 0.16 * Math.sin(t * 2.5)) * (cellSize / pixelUnit / 2)));
+        const flameW = flameCols * pixelUnit;
+        fillPixelRect(sx - flameW, sy + sh * 0.36, flameW, sh * 0.28, '#ffd13b');
+        fillPixelRect(sx - flameW * 0.6, sy + sh * 0.42, flameW * 0.6, sh * 0.16, '#ff2e54');
+
+        // Gepixelde romp van het 2-blokken hoge schip
+        fillPixelRect(sx + sw * 0.1, sy + sh * 0.14, sw * 0.48, sh * 0.72, '#cbd5e1');
+        fillPixelRect(sx + sw * 0.58, sy + sh * 0.24, sw * 0.22, sh * 0.52, '#e2e8f0');
+        fillPixelRect(sx + sw * 0.8, sy + sh * 0.36, sw * 0.18, sh * 0.28, '#ffffff');
+
+        fillPixelRect(sx + sw * 0.1, sy + sh * 0.14, sw * 0.48, pixelUnit, '#ffffff');
+        fillPixelRect(sx + sw * 0.1, sy + sh * 0.86 - pixelUnit, sw * 0.48, pixelUnit, '#475569');
+        fillPixelRect(sx + sw * 0.04, sy + sh * 0.18, sw * 0.08, sh * 0.64, '#38f2ff');
+
+        // Kleurkamer in het midden
+        if (state.currentColor === 'BOMB') {
+          drawDetailedBomb(sx + sw * 0.52, sy + sh * 0.5, Math.min(sw, sh) * 0.22, t);
+        } else {
+          fillPixelRect(sx + sw * 0.42, sy + sh * 0.38, sw * 0.22, sh * 0.24, pal.hex);
+          fillPixelRect(sx + sw * 0.45, sy + sh * 0.41, sw * 0.08, sh * 0.08, '#ffffff');
+        }
+
+        ctx.restore();
+      }
+
+      function drawBlock(row, screenCol, blockObj) {
+        const appearScale = blockObj.appear > 0 ? Math.max(0.84, 1 - blockObj.appear * 0.75) : 1;
+        const sizeMod = cellSize * appearScale;
+        const centerOffset = (cellSize - sizeMod) * 0.5;
+        const x = boardX + screenCol * cellSize + centerOffset;
+        const y = boardY + row * cellSize + centerOffset;
+        const pad = Math.max(pixelUnit * 0.5, sizeMod * 0.05);
+        const w = sizeMod - pad * 2;
+        const h = sizeMod - pad * 2;
+
+        const pal = PALETTE[blockObj.color];
+
+        ctx.save();
+        if (blockObj.appear > 0) {
+          ctx.globalAlpha = Math.min(1, 1 - blockObj.appear * 2.5);
+        }
+
+        // Strakke Atari 2600 blokken met bevelrand
+        fillPixelRect(x + pad, y + pad, w, h, pal.hex);
+        fillPixelRect(x + pad, y + pad, w, Math.max(pixelUnit, h * 0.18), pal.light);
+        fillPixelRect(x + pad, y + pad, Math.max(pixelUnit, w * 0.16), h, pal.light);
+        fillPixelRect(x + pad, y + pad + h - Math.max(pixelUnit, h * 0.2), w, Math.max(pixelUnit, h * 0.2), pal.dark);
+        fillPixelRect(x + pad + w - Math.max(pixelUnit, w * 0.18), y + pad, Math.max(pixelUnit, w * 0.18), h, pal.dark);
+
+        const innerPad = Math.max(pixelUnit * 1.5, w * 0.24);
+        if (w - innerPad * 2 > pixelUnit) {
+          fillPixelRect(x + pad + innerPad, y + pad + innerPad, w - innerPad * 2, h - innerPad * 2, pal.hex);
+        }
+
+        if (blockObj.flash > 0) {
+          const alpha = Math.min(0.8, blockObj.flash * 1.8);
+          fillPixelRect(x + pad, y + pad, w, h, `rgba(255, 255, 255, ${alpha})`);
+        }
+        ctx.restore();
+      }
+
+      function drawSpaceGridBackground(nowSec) {
+        const gridStep = Math.max(24, pixelUnit * 8);
+        const scrollShiftX = ((nowSec * 28) % gridStep);
+        const scrollShiftY = ((nowSec * 12) % gridStep);
+
+        ctx.save();
+        // Ruimte-grid lijnen
+        ctx.strokeStyle = 'rgba(107, 114, 255, 0.15)';
+        ctx.lineWidth = 1;
+
+        for (let gx = -scrollShiftX; gx <= viewW; gx += gridStep) {
+          const x = Math.floor(gx) + 0.5;
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, viewH);
+          ctx.stroke();
+        }
+
+        for (let gy = -scrollShiftY; gy <= viewH; gy += gridStep) {
+          const y = Math.floor(gy) + 0.5;
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(viewW, y);
+          ctx.stroke();
+        }
+
+        // Knipperende Atari-sterren in de ruimte
+        for (const st of state.stars) {
+          const sx = (((st.nx * viewW) - nowSec * st.speed) % viewW + viewW) % viewW;
+          const sy = st.ny * viewH;
+          const twinkle = 0.35 + 0.65 * Math.abs(Math.sin(nowSec * 2.6 + st.phase));
+          const sSize = st.size * pixelUnit;
+          ctx.globalAlpha = twinkle;
+          fillPixelRect(sx, sy, sSize, sSize, '#e0e7ff');
+        }
+        ctx.restore();
+      }
+
+      function draw() {
+        const nowSec = performance.now() * 0.001;
+        ctx.clearRect(0, 0, viewW, viewH);
+
+        // Ruimte-achtige grid op de achtergrond
+        drawSpaceGridBackground(nowSec);
+
+        // Speelveld (8 rijen hoog, rij 7 helemaal onderaan)
+        const totalW = cellSize * boardCols;
+        const totalH = cellSize * ROWS;
+
+        ctx.save();
+        fillPixelRect(boardX, boardY, totalW, totalH, 'rgba(3, 6, 20, 0.82)');
+
+        // Strak speelveld-raster
+        ctx.strokeStyle = 'rgba(125, 140, 255, 0.2)';
+        ctx.lineWidth = 1;
+        for (let r = 0; r <= ROWS; r++) {
+          const y = Math.floor(boardY + r * cellSize) + 0.5;
+          ctx.beginPath();
+          ctx.moveTo(boardX, y);
+          ctx.lineTo(boardX + totalW, y);
+          ctx.stroke();
+        }
+        for (let c = 0; c <= boardCols; c++) {
+          const x = Math.floor(boardX + c * cellSize) + 0.5;
+          ctx.beginPath();
+          ctx.moveTo(x, boardY);
+          ctx.lineTo(x, boardY + totalH);
+          ctx.stroke();
+        }
+
+        // Dubbele Atari rand om het speelveld
+        ctx.strokeStyle = '#6b72ff';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(boardX, boardY, totalW, totalH);
+        ctx.restore();
+
+        // Teken zichtbare bergblokken (inclusief onderste rij 7)
+        const minVisibleCol = Math.floor(state.scrollCols) - 1;
+        const maxVisibleCol = Math.ceil(state.scrollCols + boardCols) + 1;
+
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = minVisibleCol; c <= maxVisibleCol; c++) {
+            const cell = state.blocks.get(keyOf(r, c));
+            if (!cell) continue;
+            const screenCol = c - state.scrollCols;
+            if (screenCol < -1.1 || screenCol > boardCols + 0.2) continue;
+            drawBlock(r, screenCol, cell);
+          }
+        }
+
+        // Teken ghostblocks op het doelwit
+        drawGhostBlocks();
+
+        // Teken projectielen en spoor
+        for (const p of state.projectiles) {
+          if (p.trail && p.trail.length > 0) {
+            for (let tIdx = 0; tIdx < p.trail.length; tIdx++) {
+              const tr = p.trail[tIdx];
+              const trScreenCol = tr.xCol - state.scrollCols;
+              if (trScreenCol < -1 || trScreenCol > boardCols + 1) continue;
+              const tx = boardX + (trScreenCol + 0.5) * cellSize;
+              const ty = boardY + (tr.row + 0.5) * cellSize;
+              const ratio = (tIdx + 1) / p.trail.length;
+              const trRadius = Math.max(3, cellSize * 0.14 * ratio);
+              const trPal = PALETTE[p.color];
+              ctx.save();
+              ctx.globalAlpha = ratio * 0.45;
+              fillPixelRect(tx - trRadius, ty - trRadius, trRadius * 2, trRadius * 2, trPal.light);
+              ctx.restore();
+            }
+          }
+
+          const screenCol = p.xCol - state.scrollCols;
+          if (screenCol < -1 || screenCol > boardCols + 1) continue;
+          const px = boardX + (screenCol + 0.5) * cellSize;
+          const py = boardY + (p.row + 0.5) * cellSize;
+
+          if (p.color === 'BOMB') {
+            drawDetailedBomb(px, py, Math.max(8, cellSize * 0.3), nowSec);
+          } else {
+            const radius = Math.max(5, cellSize * 0.22);
+            const pal = PALETTE[p.color];
+            fillPixelRect(px - radius, py - radius, radius * 2, radius * 2, pal.hex);
+            fillPixelRect(px - radius, py - radius, radius, radius * 0.5, pal.light);
+            fillPixelRect(px - radius * 0.6, py - radius * 0.6, radius * 0.45, radius * 0.45, '#ffffff');
+          }
+        }
+
+        // Teken schip
+        drawShip();
+
+        // Teken deeltjes
+        for (const pt of state.particles) {
+          const alpha = Math.max(0, pt.life / pt.maxLife);
+          const pSize = pt.size || Math.max(pixelUnit, Math.round(cellSize * 0.12));
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          fillPixelRect(pt.x - pSize * 0.5, pt.y - pSize * 0.5, pSize, pSize, pt.color);
+          ctx.restore();
+        }
+      }
+
+      // =========================================================================
+      // 7. UPDATE LOOP (ELKE 100M EEN LEVEL OMHOOG)
+      // =========================================================================
+      function update(dt) {
+        if (state.comboTimer > 0) {
+          state.comboTimer -= dt;
+          if (state.comboTimer <= 0) {
+            comboBanner.classList.add('hidden');
+          }
+        }
+
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const pt = state.particles[i];
+          const damping = Math.exp(-3.2 * dt);
+          pt.vx *= damping;
+          pt.vy *= damping;
+          pt.x += pt.vx * dt;
+          pt.y += pt.vy * dt;
+          pt.life -= dt;
+          if (pt.life <= 0) {
+            state.particles.splice(i, 1);
+          }
+        }
+
+        for (const b of state.blocks.values()) {
+          if (b.flash > 0) {
+            b.flash = Math.max(0, b.flash - dt * 2.4);
+          }
+          if (b.appear > 0) {
+            b.appear = Math.max(0, b.appear - dt * 1.1);
+          }
+        }
+
+        if (state.mode !== 'playing') return;
+
+        if (state.fireCooldown > 0) {
+          state.fireCooldown = Math.max(0, state.fireCooldown - dt);
+        }
+
+        const lerp = 1 - Math.exp(-20 * dt);
+        state.shipFloatRow += (state.shipRow - state.shipFloatRow) * lerp;
+
+        const aim = findAimTarget();
+        const ghostLerp = 1 - Math.exp(-24 * dt);
+        const desiredGhostRow = aim ? aim.row : state.shipFloatRow;
+        state.smoothGhostRow += (desiredGhostRow - state.smoothGhostRow) * ghostLerp;
+        if (aim) {
+          if (state.smoothGhostCol === null) {
+            state.smoothGhostCol = aim.col;
+          } else {
+            state.smoothGhostCol += (aim.col - state.smoothGhostCol) * ghostLerp;
+          }
+        } else {
+          state.smoothGhostCol = null;
+        }
+
+        // Pas elke 100 meter naar het volgende level gaan
+        const currentLevel = Math.floor(state.distanceMeters / 100) + 1;
+        if (currentLevel > state.level) {
+          state.level = currentLevel;
+          levelVal.textContent = String(state.level);
+          addScore(150);
+          sound.levelUp();
+          showComboBanner(`LEVEL ${state.level}! +150`);
+        }
+
+        const currentSpeed = state.baseSpeed + (state.level - 1) * state.levelStepSpeed;
+        state.scrollCols += currentSpeed * dt;
+
+        const meters = Math.floor(state.scrollCols * 14);
+        if (meters > state.distanceMeters) {
+          const diff = meters - state.distanceMeters;
+          state.distanceMeters = meters;
+          distVal.textContent = `${meters}M`;
+          addScore(diff * 2);
+        }
+
+        ensureMountainGenerated();
+
+        // Projectielen bewegen en raken ook de onderste rij (rij 7)
+        const projSpeedColsPerSec = 15;
+        for (let i = state.projectiles.length - 1; i >= 0; i--) {
+          const p = state.projectiles[i];
+          p.trail.push({ xCol: p.xCol, row: p.row });
+          if (p.trail.length > 5) {
+            p.trail.shift();
+          }
+          p.xCol += projSpeedColsPerSec * dt;
+
+          const hitCol = Math.floor(p.xCol + 0.35);
+          const hitRow = Math.min(ROWS - 1, Math.max(0, Math.round(p.row)));
+          if (hitCol >= state.generatedUpToCol) {
+            state.projectiles.splice(i, 1);
+            continue;
+          }
+
+          const cell = state.blocks.get(keyOf(hitRow, hitCol));
+          if (cell) {
+            if (p.color === 'BOMB') {
+              const startR = Math.max(0, Math.min(ROWS - 2, hitRow));
+              const startC = Math.max(0, hitCol);
+              let destroyedCount = 0;
+
+              for (let r = startR; r <= startR + 1; r++) {
+                for (let c = startC; c <= startC + 1; c++) {
+                  const targetKey = keyOf(r, c);
+                  const targetBlock = state.blocks.get(targetKey);
+                  if (targetBlock) {
+                    spawnParticlesAtCell(r, c, targetBlock.color);
+                    state.blocks.delete(targetKey);
+                    destroyedCount++;
+                  }
+                }
+              }
+
+              sound.bomb();
+              const bombPts = Math.max(40, destroyedCount * 45);
+              addScore(bombPts);
+              showComboBanner(`2X2 BOMB (${destroyedCount}) +${bombPts}`);
+              state.projectiles.splice(i, 1);
+            } else {
+              cell.color = p.color;
+              cell.flash = 1.0;
+              sound.recolor();
+              state.projectiles.splice(i, 1);
+              checkAndClearCombos(hitRow, hitCol);
+            }
+          }
+        }
+
+        // Botsingscheck voor het 2-blokken hoge ruimteschip
+        const shipLeftWorldCol = state.scrollCols + 0.8;
+        const shipRightWorldCol = state.scrollCols + 1.62;
+        const startCheckCol = Math.floor(shipLeftWorldCol);
+        const endCheckCol = Math.floor(shipRightWorldCol);
+
+        const topRow = Math.round(state.shipFloatRow);
+        const bottomRow = Math.min(ROWS - 1, topRow + SHIP_HEIGHT - 1);
+
+        for (let r = topRow; r <= bottomRow; r++) {
+          for (let c = startCheckCol; c <= endCheckCol; c++) {
+            if (state.blocks.has(keyOf(r, c))) {
+              triggerGameOver();
+              return;
+            }
+          }
+        }
+      }
+
+      let lastTime = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+        lastTime = now;
+        update(dt);
+        draw();
+        requestAnimationFrame(loop);
+      }
+
+      // =========================================================================
+      // 8. BESTURING
+      // =========================================================================
+      window.addEventListener('keydown', (e) => {
+        if (['ArrowUp', 'ArrowDown', 'Space', ' '].includes(e.key)) {
+          e.preventDefault();
+        }
+        if (e.repeat) return;
+
+        if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
+          moveShip(-1);
+        } else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
+          moveShip(1);
+        } else if (e.key === ' ' || e.key === 'Enter') {
+          if (state.mode === 'menu' || state.mode === 'gameover') {
+            startGame();
+          } else {
+            fireBall();
+          }
+        } else if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
+          togglePause();
+        }
+      });
+
+      function bindPressButton(btn, action) {
+        const handler = (e) => {
+          e.preventDefault();
+          btn.classList.add('is-pressed');
+          action();
+          setTimeout(() => btn.classList.remove('is-pressed'), 110);
+        };
+        btn.addEventListener('pointerdown', handler);
+      }
+
+      bindPressButton(upBtn, () => moveShip(-1));
+      bindPressButton(downBtn, () => moveShip(1));
+      bindPressButton(fireBtn, () => fireBall());
+
+      let touchStartY = null;
+      let touchStartX = null;
+
+      canvas.addEventListener('pointerdown', (e) => {
+        if (state.mode !== 'playing') return;
+        touchStartY = e.clientY;
+        touchStartX = e.clientX;
+      });
+
+      canvas.addEventListener('pointerup', (e) => {
+        if (state.mode !== 'playing' || touchStartY === null || touchStartX === null) return;
+        const dy = e.clientY - touchStartY;
+        const dx = e.clientX - touchStartX;
+        touchStartY = null;
+        touchStartX = null;
+
+        if (Math.abs(dy) > 26 && Math.abs(dy) > Math.abs(dx)) {
+          moveShip(dy < 0 ? -1 : 1);
+          return;
+        }
+
+        const rect = canvas.getBoundingClientRect();
+        const relY = e.clientY - rect.top;
+        const shipCenterY = boardY + (state.shipFloatRow + SHIP_HEIGHT * 0.5) * cellSize;
+
+        if (Math.abs(relY - shipCenterY) > cellSize * 0.85) {
+          moveShip(relY < shipCenterY ? -1 : 1);
+        } else {
+          fireBall();
+        }
+      });
+
+      startBtn.addEventListener('click', startGame);
+      resumeBtn.addEventListener('click', resumeGame);
+      pauseBtn.addEventListener('click', togglePause);
+
+      soundBtn.addEventListener('click', () => {
+        sound.enabled = !sound.enabled;
+        soundBtn.textContent = sound.enabled ? 'SFX:ON' : 'SFX:OFF';
+        if (sound.enabled) sound.ensureCtx();
+      });
+
+      // Start initial
+      syncNextColorUI();
+      ensureMountainGenerated();
+      resizeCanvas();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

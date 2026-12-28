@@ -1,0 +1,2068 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Arcadion</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap');
+
+        * {
+            box-sizing: border-box;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+            touch-action: manipulation;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: linear-gradient(180deg, #090d16 0%, #111827 60%, #1e1b4b 100%);
+            font-family: 'Fredoka', sans-serif;
+            color: white;
+        }
+
+        #game-container {
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            height: 100dvh; /* Dynamische hoogte voor iPhone Safari */
+            max-width: 480px;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        #canvas-wrapper {
+            flex: 1;
+            position: relative;
+            width: 100%;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 4px;
+        }
+
+        canvas {
+            background: rgba(15, 23, 42, 0.85);
+            border: 2px solid rgba(99, 102, 241, 0.4);
+            border-radius: 16px;
+            box-shadow: 0 0 25px rgba(99, 102, 241, 0.2);
+            display: block;
+            max-height: 100%;
+            max-width: 100%;
+            transition: transform 0.06s ease;
+        }
+
+        .arcade-shake {
+            animation: arcadeShake 0.22s cubic-bezier(.36,.07,.19,.97) both;
+        }
+
+        @keyframes arcadeShake {
+            10%, 90% { transform: translate3d(-2px, 1px, 0); }
+            20%, 80% { transform: translate3d(3px, -1px, 0); }
+            30%, 50%, 70% { transform: translate3d(-4px, 2px, 0); }
+            40%, 60% { transform: translate3d(4px, -2px, 0); }
+        }
+
+        .control-btn {
+            background: linear-gradient(145deg, #334155, #1e293b);
+            border: 2px solid rgba(255, 255, 255, 0.15);
+            box-shadow: 0 6px 0 #0f172a, 0 8px 15px rgba(0, 0, 0, 0.4);
+            border-radius: 16px;
+            color: white;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.08s ease, box-shadow 0.08s ease;
+        }
+
+        .control-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #0f172a, 0 4px 8px rgba(0, 0, 0, 0.4);
+        }
+
+        .shoot-btn {
+            background: linear-gradient(145deg, #f43f5e, #e11d48);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 6px 0 #9f1239, 0 8px 20px rgba(244, 63, 94, 0.4);
+        }
+
+        .shoot-btn:active {
+            box-shadow: 0 2px 0 #9f1239, 0 4px 10px rgba(244, 63, 94, 0.4);
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <!-- Bovenste balk: Hold, Score, Lijnen, Level, Next -->
+    <header class="flex justify-between items-center px-3 pt-2 pb-1 text-xs sm:text-sm gap-2">
+        <!-- Hold Vakje (tikbaar!) -->
+        <button id="holdBox" type="button" class="flex flex-col items-center bg-slate-800/80 border border-indigo-400/40 rounded-xl px-2 py-1 min-w-[62px] active:scale-95 transition">
+            <span class="text-[10px] text-indigo-300 uppercase tracking-wider font-semibold">Hold</span>
+            <canvas id="holdCanvas" width="44" height="32" class="border-0 shadow-none bg-transparent"></canvas>
+        </button>
+
+        <div class="flex flex-col items-center">
+            <span class="text-[10px] text-indigo-300 uppercase tracking-wider font-semibold">Score</span>
+            <span id="scoreDisplay" class="text-lg font-bold text-white leading-tight">0</span>
+        </div>
+        <div class="flex flex-col items-center">
+            <span class="text-[10px] text-emerald-300 uppercase tracking-wider font-semibold">Lines</span>
+            <span id="linesDisplay" class="text-lg font-bold text-emerald-400 leading-tight">0</span>
+        </div>
+        <div class="flex flex-col items-center">
+            <span class="text-[10px] text-amber-300 uppercase tracking-wider font-semibold">Level</span>
+            <span id="levelDisplay" class="text-lg font-bold text-amber-400 leading-tight">1</span>
+        </div>
+
+        <!-- Pauzeknop -->
+        <button id="pauseBtn" type="button" class="flex flex-col items-center justify-center bg-slate-800/80 border border-amber-400/40 rounded-xl px-2 py-1 min-w-[44px] h-[42px] active:scale-95 transition text-amber-300" aria-label="Pause" title="Pause">
+            <svg id="pauseIcon" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M6 5h4v14H6zm8 0h4v14h-4z"/>
+            </svg>
+        </button>
+
+        <!-- Volgende blok Vakje -->
+        <div class="flex flex-col items-center bg-slate-800/80 border border-emerald-400/40 rounded-xl px-2 py-1 min-w-[62px]">
+            <span class="text-[10px] text-emerald-300 uppercase tracking-wider font-semibold">Next</span>
+            <canvas id="nextCanvas" width="44" height="32" class="border-0 shadow-none bg-transparent"></canvas>
+        </div>
+    </header>
+
+    <!-- Speelveld -->
+    <div id="canvas-wrapper">
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- Start Scherm Overlay -->
+        <div id="startOverlay" class="absolute inset-0 bg-slate-950/85 backdrop-blur-sm flex flex-col items-center justify-center p-5 text-center z-20 rounded-2xl m-2">
+            <!-- Tabbladen: Spel / Instellingen -->
+            <div class="flex bg-slate-900/90 border border-slate-700/80 rounded-xl p-1 mb-4 w-full max-w-[260px] gap-1">
+                <button id="tabPlay" type="button" class="flex-1 py-1.5 rounded-lg text-xs font-bold tracking-wide transition bg-indigo-600 text-white shadow">
+                    GAME
+                </button>
+                <button id="tabSettings" type="button" class="flex-1 py-1.5 rounded-lg text-xs font-bold tracking-wide transition text-slate-400 hover:text-white">
+                    SETTINGS
+                </button>
+            </div>
+
+            <!-- Tab: Spel -->
+            <div id="playTabContent" class="flex flex-col items-center w-full">
+                <div class="text-5xl mb-3">🚀</div>
+                <h1 class="text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-indigo-400 to-rose-400 mb-2">
+                    ARCADION
+                </h1>
+                <p class="text-slate-300 text-sm mb-6 max-w-xs leading-relaxed">
+                    You descend faster and faster! Shoot Tetris blocks and arcadions (bomb, breakout-ball, kong barrel &amp; puyo!) downward to clear rows. Hit the blocks? You're toast!
+                </p>
+            </div>
+
+            <!-- Tab: Instellingen -->
+            <div id="settingsTabContent" class="hidden flex-col gap-3 w-full max-w-[260px] mb-5 text-left">
+                <!-- SFX -->
+                <div class="flex items-center justify-between bg-slate-800/80 border border-slate-700 rounded-xl px-3 py-2.5">
+                    <span class="text-sm font-semibold text-slate-200">SFX</span>
+                    <button id="sfxToggleBtn" type="button" class="px-3.5 py-1 rounded-lg text-xs font-bold tracking-wider transition bg-emerald-500 text-slate-950 shadow">
+                        ON
+                    </button>
+                </div>
+
+                <!-- Asteroids -->
+                <div class="flex items-center justify-between bg-slate-800/80 border border-slate-700 rounded-xl px-3 py-2.5">
+                    <span class="text-sm font-semibold text-slate-200">Asteroids</span>
+                    <button id="asteroidsToggleBtn" type="button" class="px-3.5 py-1 rounded-lg text-xs font-bold tracking-wider transition bg-emerald-500 text-slate-950 shadow">
+                        ON
+                    </button>
+                </div>
+
+                <!-- Kong-barrels -->
+                <div class="flex items-center justify-between bg-slate-800/80 border border-slate-700 rounded-xl px-3 py-2.5">
+                    <span class="text-sm font-semibold text-slate-200">Kong-barrels</span>
+                    <button id="barrelsToggleBtn" type="button" class="px-3.5 py-1 rounded-lg text-xs font-bold tracking-wider transition bg-emerald-500 text-slate-950 shadow">
+                        ON
+                    </button>
+                </div>
+
+                <!-- Puyo's -->
+                <div class="flex items-center justify-between bg-slate-800/80 border border-slate-700 rounded-xl px-3 py-2.5">
+                    <span class="text-sm font-semibold text-slate-200">Puyo's</span>
+                    <button id="puyosToggleBtn" type="button" class="px-3.5 py-1 rounded-lg text-xs font-bold tracking-wider transition bg-emerald-500 text-slate-950 shadow">
+                        ON
+                    </button>
+                </div>
+
+                <!-- Breakout-balls -->
+                <div class="flex items-center justify-between bg-slate-800/80 border border-slate-700 rounded-xl px-3 py-2.5">
+                    <span class="text-sm font-semibold text-slate-200">Breakout-balls</span>
+                    <button id="ballsToggleBtn" type="button" class="px-3.5 py-1 rounded-lg text-xs font-bold tracking-wider transition bg-emerald-500 text-slate-950 shadow">
+                        ON
+                    </button>
+                </div>
+
+                <!-- Starting Level -->
+                <div class="bg-slate-800/80 border border-slate-700 rounded-xl px-3 py-2.5">
+                    <div class="text-sm font-semibold text-slate-200 mb-2">Starting-level</div>
+                    <div class="grid grid-cols-6 gap-1">
+                        <button type="button" data-level="1" class="start-level-btn py-1.5 rounded-lg text-xs font-bold transition bg-amber-400 text-slate-950 shadow">1</button>
+                        <button type="button" data-level="5" class="start-level-btn py-1.5 rounded-lg text-xs font-bold transition bg-slate-700 text-slate-200 hover:bg-slate-600">5</button>
+                        <button type="button" data-level="10" class="start-level-btn py-1.5 rounded-lg text-xs font-bold transition bg-slate-700 text-slate-200 hover:bg-slate-600">10</button>
+                        <button type="button" data-level="15" class="start-level-btn py-1.5 rounded-lg text-xs font-bold transition bg-slate-700 text-slate-200 hover:bg-slate-600">15</button>
+                        <button type="button" data-level="20" class="start-level-btn py-1.5 rounded-lg text-xs font-bold transition bg-slate-700 text-slate-200 hover:bg-slate-600">20</button>
+                        <button type="button" data-level="25" class="start-level-btn py-1.5 rounded-lg text-xs font-bold transition bg-slate-700 text-slate-200 hover:bg-slate-600">25</button>
+                    </div>
+                </div>
+            </div>
+
+            <button id="startBtn" type="button" class="control-btn shoot-btn px-8 py-4 text-xl tracking-wide w-full max-w-[240px]">
+                START GAME
+            </button>
+        </div>
+
+        <!-- Pauze Scherm Overlay -->
+        <div id="pauseOverlay" class="hidden absolute inset-0 bg-slate-950/85 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center z-20 rounded-2xl m-2">
+            <div class="text-5xl mb-3">⏸️</div>
+            <h2 class="text-3xl font-bold text-amber-400 mb-2">PAUSED</h2>
+            <p class="text-slate-300 text-sm mb-6 max-w-xs leading-relaxed">
+                Take a breather! Press resume to keep blasting.
+            </p>
+            <button id="resumeBtn" type="button" class="control-btn shoot-btn px-8 py-4 text-lg w-full max-w-[240px]">
+                RESUME GAME
+            </button>
+        </div>
+
+        <!-- Game Over Scherm Overlay -->
+        <div id="gameOverOverlay" class="hidden absolute inset-0 bg-slate-950/90 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center z-20 rounded-2xl m-2">
+            <div class="text-5xl mb-2">💥</div>
+            <h2 class="text-3xl font-bold text-rose-500 mb-1">CRASHED!</h2>
+            <p id="remarkText" class="text-amber-300 font-bold text-base mb-3">Nice!</p>
+            <div class="bg-slate-800/80 border border-slate-700 rounded-xl p-4 w-full max-w-[240px] mb-6 flex justify-around">
+                <div>
+                    <div class="text-xs text-slate-400">Score</div>
+                    <div id="finalScore" class="text-xl font-bold text-white">0</div>
+                </div>
+                <div>
+                    <div class="text-xs text-slate-400">Lines</div>
+                    <div id="finalLines" class="text-xl font-bold text-emerald-400">0</div>
+                </div>
+            </div>
+            <button id="restartBtn" type="button" class="control-btn shoot-btn px-8 py-4 text-lg w-full max-w-[240px]">
+                PLAY AGAIN
+            </button>
+        </div>
+    </div>
+
+    <!-- Touch Bediening voor iPhone 11 -->
+    <div id="controls" class="px-3 pb-6 pt-2 flex flex-col gap-3">
+        <!-- Bovenste rij: Links, Draaien, Hold, Rechts -->
+        <div class="grid grid-cols-4 gap-2 h-14">
+            <button id="btnLeft" type="button" class="control-btn text-2xl" aria-label="Left">
+                <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+            </button>
+            <button id="btnRotate" type="button" class="control-btn text-xs gap-1 text-indigo-200 flex-col" aria-label="Rotate">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                <span>ROTATE</span>
+            </button>
+            <button id="btnHold" type="button" class="control-btn text-xs gap-1 text-amber-200 flex-col" aria-label="Hold">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+                <span>HOLD</span>
+            </button>
+            <button id="btnRight" type="button" class="control-btn text-2xl" aria-label="Right">
+                <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+            </button>
+        </div>
+
+        <!-- Onderste rij: Grote Schietknop -->
+        <button id="btnShoot" type="button" class="control-btn shoot-btn h-14 text-lg tracking-wider gap-2">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 14l-7 7m0 0l-7-7m7 7V3"/></svg>
+            SHOOT BLOCK
+        </button>
+    </div>
+</div>
+
+<script>
+(() => {
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // UI Elementen
+    const scoreDisplay = document.getElementById('scoreDisplay');
+    const linesDisplay = document.getElementById('linesDisplay');
+    const levelDisplay = document.getElementById('levelDisplay');
+    const startOverlay = document.getElementById('startOverlay');
+    const pauseOverlay = document.getElementById('pauseOverlay');
+    const gameOverOverlay = document.getElementById('gameOverOverlay');
+    const pauseBtn = document.getElementById('pauseBtn');
+    const pauseIcon = document.getElementById('pauseIcon');
+    const finalScore = document.getElementById('finalScore');
+    const finalLines = document.getElementById('finalLines');
+    const remarkText = document.getElementById('remarkText');
+    const holdCanvas = document.getElementById('holdCanvas');
+    const holdCtx = holdCanvas.getContext('2d');
+    const nextCanvas = document.getElementById('nextCanvas');
+    const nextCtx = nextCanvas.getContext('2d');
+
+    // Instellingen Elementen
+    const tabPlay = document.getElementById('tabPlay');
+    const tabSettings = document.getElementById('tabSettings');
+    const playTabContent = document.getElementById('playTabContent');
+    const settingsTabContent = document.getElementById('settingsTabContent');
+    const sfxToggleBtn = document.getElementById('sfxToggleBtn');
+    const asteroidsToggleBtn = document.getElementById('asteroidsToggleBtn');
+    const barrelsToggleBtn = document.getElementById('barrelsToggleBtn');
+    const puyosToggleBtn = document.getElementById('puyosToggleBtn');
+    const ballsToggleBtn = document.getElementById('ballsToggleBtn');
+    const startLevelBtns = document.querySelectorAll('.start-level-btn');
+
+    // Instellingen (standaardwaarden)
+    const settings = {
+        sfx: true,
+        asteroids: true,
+        kongBarrels: true,
+        puyos: true,
+        breakoutBalls: true,
+        startingLevel: 1
+    };
+
+    // Spelconfiguratie
+    const COLS = 10;
+    const ROWS = 18;
+    let cellSize = 30;
+
+    // Tetris vormen
+    const SHAPES = [
+        { shape: [[1, 1, 1, 1]], color: '#06b6d4' },          // I - Cyaan
+        { shape: [[1, 1], [1, 1]], color: '#eab308' },        // O - Geel
+        { shape: [[0, 1, 0], [1, 1, 1]], color: '#a855f7' },  // T - Paars
+        { shape: [[1, 0, 0], [1, 1, 1]], color: '#3b82f6' },  // J - Blauw
+        { shape: [[0, 0, 1], [1, 1, 1]], color: '#f97316' },  // L - Oranje
+        { shape: [[0, 1, 1], [1, 1, 0]], color: '#22c55e' },  // S - Groen
+        { shape: [[1, 1, 0], [0, 1, 1]], color: '#ef4444' }   // Z - Rood
+    ];
+
+    // Puyo-vormen: 1x1, 1x2 (verticaal) en 2x1 (horizontaal)
+    const PUYO_SHAPES = [
+        [[1]],
+        [[1], [1]],
+        [[1, 1]]
+    ];
+
+    // Spelstatus
+    let gameState = 'START'; // START, PLAYING, PAUSED, GAMEOVER
+    let grid = [];
+    // Bijhoudt welk uniek Puyo-exemplaar op een cel ligt (zodat eigen vierkantjes van dezelfde Puyo niet verdwijnen)
+    let puyoIdGrid = [];
+    let nextPuyoId = 1;
+    // Losse Pac-Man items in het veld ('pellet' of 'cherry') — staan los van blokjes en schuiven mee
+    let itemGrid = [];
+    let score = 0;
+    let lines = 0;
+    let level = 1;
+    let backToBackTetris = false;
+    let hasFired = false; // Asteroïden kunnen pas verschijnen nadat er minstens 1 keer is geschoten
+
+    // Beweging van de grond / "vallen"
+    let scrollOffset = 0;
+    let fallSpeed = 0.012;
+    let playerY = 0;
+
+    // Vaste snelheden per Tetris-level (level 1 is bewust bijna tergend traag)
+    function getSpeedForLevel(lvl) {
+        const levelSpeeds = [
+            0.012, // Level 1: bijna tergend traag
+            0.022, // Level 2
+            0.036, // Level 3
+            0.055, // Level 4
+            0.08,  // Level 5
+            0.115, // Level 6
+            0.16,  // Level 7
+            0.22,  // Level 8
+            0.30,  // Level 9
+            0.40,  // Level 10
+            0.52,  // Level 11
+            0.66,  // Level 12
+            0.82,  // Level 13
+            1.00,  // Level 14
+            1.20   // Level 15+
+        ];
+        if (lvl <= levelSpeeds.length) {
+            return levelSpeeds[lvl - 1];
+        }
+        return Math.min(1.85, 1.20 + (lvl - levelSpeeds.length) * 0.12);
+    }
+
+    function getScoreRemark(pts) {
+        if (pts >= 100000) return 'ruler of the universe';
+        if (pts >= 90000) return 'space lord';
+        if (pts >= 80000) return 'lord';
+        if (pts >= 70000) return 'master';
+        if (pts >= 60000) return 'devil';
+        if (pts >= 50000) return 'pro';
+        if (pts >= 20000) return 'Almost perfect';
+        if (pts >= 10000) return 'Super!';
+        if (pts >= 1000) return 'Nice!';
+        return 'Next time will be much beter';
+    }
+
+    // Huidig geladen blok/arcadion (dat je naar beneden schiet)
+    let currentPiece = null;
+    let nextPiece = null;
+    let heldPiece = null;
+    let canHold = true;
+    let pieceCol = 3;
+
+    // Vallend (geschoten) blok/arcadion
+    let projectile = null;
+    // Actieve Breakout-ballen die blokken wegkaatsen
+    let breakoutBalls = [];
+    // Opstijgende asteroïden die je moet ontwijken
+    let flyingAsteroids = [];
+    // Actieve rollende Kong Barrels (arcadion)
+    let rollingBarrels = [];
+
+    // Partikels voor effecten
+    let particles = [];
+    // Zwevende arcade-teksten (zoals punten en bom-knallen)
+    let floatingTexts = [];
+    // Korte laser/straal-flits bij het schieten
+    let muzzleFlash = 0;
+
+    // Audio synthesizer (Web Audio API)
+    let audioCtx = null;
+    function initAudio() {
+        try {
+            if (!audioCtx) {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (AudioCtx) audioCtx = new AudioCtx();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        } catch (e) {}
+    }
+
+    function playTone(freq, type, duration, vol = 0.1) {
+        if (!settings.sfx || !audioCtx) return;
+        try {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration);
+        } catch (e) {}
+    }
+
+    // Canvas schalen op basis van schermgrootte
+    function resizeCanvas() {
+        const wrapper = document.getElementById('canvas-wrapper');
+        const w = (wrapper.clientWidth || window.innerWidth) - 8;
+        const h = (wrapper.clientHeight || window.innerHeight * 0.65) - 8;
+
+        const maxCellW = Math.floor(w / COLS);
+        const maxCellH = Math.floor(h / ROWS);
+        cellSize = Math.max(18, Math.min(maxCellW, maxCellH));
+
+        canvas.width = COLS * cellSize;
+        canvas.height = ROWS * cellSize;
+        playerY = cellSize * 1.6;
+    }
+
+    function createEmptyGrid() {
+        return Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+    }
+
+    function createEmptyItemGrid() {
+        return Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+    }
+
+    // Genereer een willekeurig stuk/arcadion:
+    // 10% Breakout-bal (indien aan, anders +10% kans voor Bomb), 10% Kong-barrel (indien aan), 15% Puyo (indien aan), 20% Bomb (+10% als ball uitstaat), rest Tetromino (45% als alles aanstaat)
+    function getRandomPiece() {
+        const roll = Math.random();
+        let threshold = 0;
+
+        const ballChance = settings.breakoutBalls ? 0.10 : 0;
+        threshold += ballChance;
+        if (roll < threshold) {
+            return {
+                shape: [[1]],
+                color: '#38bdf8',
+                isBomb: false,
+                isBall: true,
+                isBarrel: false,
+                isPuyo: false
+            };
+        }
+
+        const barrelChance = settings.kongBarrels ? 0.10 : 0;
+        threshold += barrelChance;
+        if (roll < threshold) {
+            return {
+                shape: [[1]],
+                color: '#b45309',
+                isBomb: false,
+                isBall: false,
+                isBarrel: true,
+                isPuyo: false
+            };
+        }
+
+        const puyoChance = settings.puyos ? 0.15 : 0;
+        threshold += puyoChance;
+        if (roll < threshold) {
+            const puyoShape = PUYO_SHAPES[Math.floor(Math.random() * PUYO_SHAPES.length)];
+            return {
+                shape: puyoShape.map(row => [...row]),
+                color: '#e879f9',
+                isBomb: false,
+                isBall: false,
+                isBarrel: false,
+                isPuyo: true
+            };
+        }
+
+        const bombChance = settings.breakoutBalls ? 0.20 : 0.30;
+        threshold += bombChance;
+        if (roll < threshold) {
+            return {
+                shape: [[1]],
+                color: '#ef4444',
+                isBomb: true,
+                isBall: false,
+                isBarrel: false,
+                isPuyo: false
+            };
+        }
+        const rand = SHAPES[Math.floor(Math.random() * SHAPES.length)];
+        return {
+            shape: rand.shape.map(row => [...row]),
+            color: rand.color,
+            isBomb: false,
+            isBall: false,
+            isBarrel: false,
+            isPuyo: false
+        };
+    }
+
+    function rotateMatrix(matrix) {
+        const rows = matrix.length;
+        const cols = matrix[0].length;
+        const result = Array.from({ length: cols }, () => Array(rows).fill(0));
+        for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+                result[c][rows - 1 - r] = matrix[r][c];
+            }
+        }
+        return result;
+    }
+
+    function addBottomRow() {
+        grid.shift();
+        puyoIdGrid.shift();
+        itemGrid.shift();
+        const newRow = Array(COLS).fill(null);
+        const newPuyoRow = Array(COLS).fill(null);
+        const newItemRow = Array(COLS).fill(null);
+        const numHoles = 2 + Math.floor(Math.random() * 3);
+        const holeIndices = new Set();
+        while (holeIndices.size < numHoles) {
+            holeIndices.add(Math.floor(Math.random() * COLS));
+        }
+
+        const rowColorPalette = ['#475569', '#334155', '#64748b', '#3b82f6', '#6366f1'];
+        const chosenColor = rowColorPalette[Math.floor(Math.random() * rowColorPalette.length)];
+
+        for (let c = 0; c < COLS; c++) {
+            if (!holeIndices.has(c)) {
+                // 5% kans dat een nieuw blok onderaan een asteroïde is (enkel indien ingeschakeld & nadat minstens 1 keer is geschoten)
+                newRow[c] = settings.asteroids && hasFired && Math.random() < 0.05 ? 'ASTEROID' : chosenColor;
+            } else {
+                // In open vakjes/gaten verschijnen af en toe losse bolletjes of zeldzamere kersen
+                const roll = Math.random();
+                if (roll < 0.08) {
+                    newItemRow[c] = 'cherry';
+                } else if (roll < 0.34) {
+                    newItemRow[c] = 'pellet';
+                }
+            }
+        }
+        grid.push(newRow);
+        puyoIdGrid.push(newPuyoRow);
+        itemGrid.push(newItemRow);
+
+        for (const barrel of rollingBarrels) {
+            barrel.row = Math.max(0, barrel.row - 1);
+            barrel.fromRow = Math.max(0, barrel.fromRow - 1);
+        }
+    }
+
+    function updateUI() {
+        scoreDisplay.textContent = score;
+        linesDisplay.textContent = lines;
+        levelDisplay.textContent = level;
+    }
+
+    function drawMiniPiece(miniCtx, miniCanvas, piece, alpha = 1) {
+        miniCtx.clearRect(0, 0, miniCanvas.width, miniCanvas.height);
+        if (!piece) return;
+
+        const shape = piece.shape;
+        const rows = shape.length;
+        const cols = shape[0].length;
+        const miniSize = Math.min(10, Math.floor((miniCanvas.width - 4) / cols), Math.floor((miniCanvas.height - 4) / rows));
+        const startX = (miniCanvas.width - cols * miniSize) / 2;
+        const startY = (miniCanvas.height - rows * miniSize) / 2;
+
+        miniCtx.save();
+        miniCtx.globalAlpha = alpha;
+        if (piece.isBarrel) {
+            drawPixelBarrelMini(miniCtx, miniCanvas.width / 2, miniCanvas.height / 2);
+            miniCtx.restore();
+            return;
+        }
+        if (piece.isBall) {
+            const cx = miniCanvas.width / 2;
+            const cy = miniCanvas.height / 2;
+            const rad = 8;
+            miniCtx.fillStyle = '#38bdf8';
+            miniCtx.strokeStyle = '#e0f2fe';
+            miniCtx.lineWidth = 2;
+            miniCtx.beginPath();
+            miniCtx.arc(cx, cy, rad, 0, Math.PI * 2);
+            miniCtx.fill();
+            miniCtx.stroke();
+            miniCtx.restore();
+            return;
+        }
+        if (piece.isBomb) {
+            const cx = miniCanvas.width / 2;
+            const cy = miniCanvas.height / 2 + 2;
+            const rad = 9;
+            miniCtx.fillStyle = '#1e293b';
+            miniCtx.strokeStyle = '#ef4444';
+            miniCtx.lineWidth = 2;
+            miniCtx.beginPath();
+            miniCtx.arc(cx, cy, rad, 0, Math.PI * 2);
+            miniCtx.fill();
+            miniCtx.stroke();
+            miniCtx.fillStyle = '#facc15';
+            miniCtx.beginPath();
+            miniCtx.arc(cx + 5, cy - rad + 1, 3, 0, Math.PI * 2);
+            miniCtx.fill();
+            miniCtx.restore();
+            return;
+        }
+        for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+                if (shape[r][c]) {
+                    const bx = startX + c * miniSize + 0.5;
+                    const by = startY + r * miniSize + 0.5;
+                    const bs = miniSize - 1;
+                    if (piece.isPuyo) {
+                        miniCtx.fillStyle = '#d946ef';
+                        miniCtx.fillRect(bx, by, bs, bs);
+                        miniCtx.fillStyle = '#f5d0fe';
+                        miniCtx.fillRect(bx + 1.5, by + 1.5, Math.max(2, bs * 0.35), Math.max(2, bs * 0.35));
+                    } else {
+                        miniCtx.fillStyle = piece.color;
+                        miniCtx.beginPath();
+                        miniCtx.roundRect(bx, by, bs, bs, 2);
+                        miniCtx.fill();
+                    }
+                }
+            }
+        }
+        miniCtx.restore();
+    }
+
+    function drawPixelBarrelMini(mCtx, cx, cy) {
+        const px = 2;
+        const grid8 = [
+            '01111110',
+            '12222221',
+            '13333331',
+            '12222221',
+            '12422221',
+            '12222221',
+            '13333331',
+            '01111110'
+        ];
+        const palette = {
+            '1': '#451a03',
+            '2': '#b45309',
+            '3': '#f59e0b',
+            '4': '#fef08a'
+        };
+        const ox = cx - 4 * px;
+        const oy = cy - 4 * px;
+        for (let r = 0; r < 8; r++) {
+            for (let c = 0; c < 8; c++) {
+                const ch = grid8[r][c];
+                if (ch !== '0') {
+                    mCtx.fillStyle = palette[ch];
+                    mCtx.fillRect(ox + c * px, oy + r * px, px, px);
+                }
+            }
+        }
+    }
+
+    function initGame() {
+        initAudio();
+        resizeCanvas();
+        grid = createEmptyGrid();
+        puyoIdGrid = createEmptyGrid();
+        nextPuyoId = 1;
+        itemGrid = createEmptyItemGrid();
+        score = 0;
+        lines = 0;
+        level = settings.startingLevel;
+        backToBackTetris = false;
+        hasFired = false;
+        scrollOffset = 0;
+        fallSpeed = getSpeedForLevel(level);
+        projectile = null;
+        breakoutBalls = [];
+        flyingAsteroids = [];
+        rollingBarrels = [];
+        particles = [];
+        floatingTexts = [];
+
+        for (let i = 0; i < 3; i++) {
+            addBottomRow();
+        }
+
+        currentPiece = getRandomPiece();
+        nextPiece = getRandomPiece();
+        heldPiece = null;
+        canHold = true;
+        pieceCol = Math.floor((COLS - currentPiece.shape[0].length) / 2);
+
+        drawMiniPiece(holdCtx, holdCanvas, heldPiece);
+        drawMiniPiece(nextCtx, nextCanvas, nextPiece);
+
+        updateUI();
+        startOverlay.classList.add('hidden');
+        pauseOverlay.classList.add('hidden');
+        gameOverOverlay.classList.add('hidden');
+        setPauseIcon(false);
+        gameState = 'PLAYING';
+    }
+
+    function setPauseIcon(isPaused) {
+        if (isPaused) {
+            pauseIcon.innerHTML = '<path d="M8 5v14l11-7z"/>';
+        } else {
+            pauseIcon.innerHTML = '<path d="M6 5h4v14H6zm8 0h4v14h-4z"/>';
+        }
+    }
+
+    function togglePause() {
+        if (gameState === 'PLAYING') {
+            gameState = 'PAUSED';
+            pauseOverlay.classList.remove('hidden');
+            setPauseIcon(true);
+            playTone(320, 'sine', 0.08, 0.06);
+        } else if (gameState === 'PAUSED') {
+            gameState = 'PLAYING';
+            pauseOverlay.classList.add('hidden');
+            setPauseIcon(false);
+            lastTime = performance.now();
+            playTone(480, 'sine', 0.08, 0.06);
+        }
+    }
+
+    function movePiece(dir) {
+        if (gameState !== 'PLAYING' || !currentPiece) return;
+        const maxCol = COLS - currentPiece.shape[0].length;
+        pieceCol = Math.max(0, Math.min(maxCol, pieceCol + dir));
+        playTone(300, 'sine', 0.04, 0.05);
+    }
+
+    function rotatePiece() {
+        if (gameState !== 'PLAYING' || !currentPiece || currentPiece.isBomb || currentPiece.isBall || currentPiece.isBarrel) return;
+        const rotated = rotateMatrix(currentPiece.shape);
+        currentPiece.shape = rotated;
+        const maxCol = COLS - currentPiece.shape[0].length;
+        if (pieceCol > maxCol) pieceCol = maxCol;
+        playTone(450, 'triangle', 0.06, 0.06);
+    }
+
+    function shootPiece() {
+        if (gameState !== 'PLAYING' || !currentPiece) return;
+        if (!currentPiece.isBall && projectile !== null) return;
+        hasFired = true;
+        playTone(600, 'square', 0.08, 0.07);
+
+        if (currentPiece.isBall) {
+            const startX = (pieceCol + 0.5) * cellSize;
+            const startY = playerY + cellSize * 0.6;
+            const speed = Math.max(4.5, cellSize * 0.24);
+            breakoutBalls.push({
+                x: startX,
+                y: startY,
+                vx: (Math.random() < 0.5 ? -1 : 1) * (speed * 0.28),
+                vy: speed,
+                radius: Math.max(6, cellSize * 0.28)
+            });
+            currentPiece = nextPiece;
+            nextPiece = getRandomPiece();
+            canHold = true;
+            drawMiniPiece(nextCtx, nextCanvas, nextPiece);
+            const maxCol = COLS - currentPiece.shape[0].length;
+            if (pieceCol > maxCol) pieceCol = maxCol;
+            return;
+        }
+
+        projectile = {
+            shape: currentPiece.shape.map(r => [...r]),
+            color: currentPiece.color,
+            isBomb: currentPiece.isBomb || false,
+            isBarrel: currentPiece.isBarrel || false,
+            isPuyo: currentPiece.isPuyo || false,
+            puyoId: currentPiece.isPuyo ? nextPuyoId++ : null,
+            col: pieceCol,
+            y: playerY + cellSize * 0.5,
+            speed: cellSize * 0.65
+        };
+
+        currentPiece = nextPiece;
+        nextPiece = getRandomPiece();
+        canHold = true;
+        drawMiniPiece(nextCtx, nextCanvas, nextPiece);
+        const maxCol = COLS - currentPiece.shape[0].length;
+        if (pieceCol > maxCol) pieceCol = maxCol;
+    }
+
+    // Wissel huidig blok met Hold-vakje
+    function holdPiece() {
+        if (gameState !== 'PLAYING' || !canHold || !currentPiece) return;
+        playTone(380, 'triangle', 0.08, 0.07);
+
+        if (heldPiece === null) {
+            heldPiece = currentPiece;
+            currentPiece = nextPiece;
+            nextPiece = getRandomPiece();
+            drawMiniPiece(nextCtx, nextCanvas, nextPiece);
+        } else {
+            const temp = currentPiece;
+            currentPiece = heldPiece;
+            heldPiece = temp;
+        }
+
+        canHold = false;
+        const maxCol = COLS - currentPiece.shape[0].length;
+        if (pieceCol > maxCol) pieceCol = maxCol;
+        drawMiniPiece(holdCtx, holdCanvas, heldPiece, 0.55);
+    }
+
+    // Controleer of een vorm botst met de bodem of andere blokken
+    function checkCollision(shape, col, row) {
+        for (let r = 0; r < shape.length; r++) {
+            for (let c = 0; c < shape[r].length; c++) {
+                if (!shape[r][c]) continue;
+                const nr = row + r;
+                const nc = col + c;
+                if (nc < 0 || nc >= COLS || nr >= ROWS) return true;
+                if (nr >= 0 && grid[nr][nc] !== null) return true;
+            }
+        }
+        return false;
+    }
+
+    // Vind de exacte gridrij waarop een projectiel landt (voor zowel normale blokken als arcadions)
+    function findLandingRow(shape, col, projY) {
+        const bottomCanvasY = projY + shape.length * cellSize;
+        const bottomGridPos = (bottomCanvasY + scrollOffset) / cellSize;
+
+        let maxAllowedTopRow = ROWS - shape.length;
+        for (let testTopRow = 0; testTopRow <= ROWS - shape.length; testTopRow++) {
+            if (checkCollision(shape, col, testTopRow)) {
+                maxAllowedTopRow = testTopRow - 1;
+                break;
+            }
+        }
+
+        const desiredTopRow = Math.floor(bottomGridPos - shape.length);
+        return {
+            desiredTopRow,
+            maxAllowedTopRow,
+            hasLanded: desiredTopRow >= maxAllowedTopRow
+        };
+    }
+
+    function spawnLineParticles(rowY, color) {
+        for (let i = 0; i < 24; i++) {
+            particles.push({
+                x: Math.random() * canvas.width,
+                y: rowY + cellSize / 2,
+                vx: (Math.random() - 0.5) * 8,
+                vy: (Math.random() - 0.5) * 8,
+                size: 2 + Math.random() * 4,
+                color: color,
+                life: 1
+            });
+        }
+    }
+
+    function spawnFloatingText(x, y, text, color = '#facc15') {
+        floatingTexts.push({
+            x: Math.max(36, Math.min(canvas.width - 36, x)),
+            y: Math.max(24, Math.min(canvas.height - 20, y)),
+            vy: -1.15,
+            text,
+            color,
+            life: 1
+        });
+    }
+
+    function triggerScreenShake() {
+        canvas.classList.remove('arcade-shake');
+        void canvas.offsetWidth;
+        canvas.classList.add('arcade-shake');
+    }
+
+    // Controleer of twee verschillende Puyo-arcadions elkaar raken en laat ze samen verdwijnen (100 * level punten)
+    function resolveConnectedPuyos() {
+        const puyoCellsById = new Map();
+        for (let r = 0; r < ROWS; r++) {
+            for (let c = 0; c < COLS; c++) {
+                if (grid[r][c] === 'PUYO' && puyoIdGrid[r][c] !== null) {
+                    const id = puyoIdGrid[r][c];
+                    if (!puyoCellsById.has(id)) puyoCellsById.set(id, []);
+                    puyoCellsById.get(id).push([r, c]);
+                }
+            }
+        }
+
+        const touchingIds = new Set();
+        const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+
+        for (const [id, cells] of puyoCellsById.entries()) {
+            for (const [r, c] of cells) {
+                for (const [dr, dc] of dirs) {
+                    const nr = r + dr;
+                    const nc = c + dc;
+                    if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS && grid[nr][nc] === 'PUYO') {
+                        const otherId = puyoIdGrid[nr][nc];
+                        if (otherId !== null && otherId !== id) {
+                            touchingIds.add(id);
+                            touchingIds.add(otherId);
+                        }
+                    }
+                }
+            }
+        }
+
+        if (touchingIds.size >= 2) {
+            let totalRemoved = 0;
+            let avgX = 0;
+            let avgY = 0;
+
+            for (const id of touchingIds) {
+                const cells = puyoCellsById.get(id) || [];
+                for (const [pr, pc] of cells) {
+                    grid[pr][pc] = null;
+                    puyoIdGrid[pr][pc] = null;
+                    itemGrid[pr][pc] = null;
+                    const px = (pc + 0.5) * cellSize;
+                    const py = pr * cellSize - scrollOffset;
+                    avgX += px;
+                    avgY += py;
+                    totalRemoved++;
+                    for (let k = 0; k < 8; k++) {
+                        particles.push({
+                            x: px,
+                            y: py + cellSize / 2,
+                            vx: (Math.random() - 0.5) * 7,
+                            vy: (Math.random() - 0.5) * 7,
+                            size: 2 + Math.random() * 3.5,
+                            color: k % 2 === 0 ? '#e879f9' : '#fef08a',
+                            life: 1
+                        });
+                    }
+                }
+            }
+
+            const puyoPts = 100 * level;
+            score += puyoPts;
+            spawnFloatingText(
+                avgX / totalRemoved,
+                avgY / totalRemoved,
+                `PUYO +${puyoPts}`,
+                '#f0abfc'
+            );
+            playTone(720, 'triangle', 0.1, 0.09);
+            setTimeout(() => playTone(960, 'sine', 0.12, 0.08), 55);
+            updateUI();
+        }
+    }
+
+    function checkLines() {
+        let cleared = 0;
+        let lastClearedY = canvas.height * 0.5;
+        for (let r = ROWS - 1; r >= 0; r--) {
+            if (grid[r].every(cell => cell !== null)) {
+                lastClearedY = r * cellSize - scrollOffset;
+                spawnLineParticles(lastClearedY, '#38bdf8');
+                grid.splice(r, 1);
+                grid.unshift(Array(COLS).fill(null));
+                puyoIdGrid.splice(r, 1);
+                puyoIdGrid.unshift(Array(COLS).fill(null));
+                itemGrid.splice(r, 1);
+                itemGrid.unshift(Array(COLS).fill(null));
+                cleared++;
+                r++;
+            }
+        }
+        if (cleared > 0) {
+            lines += cleared;
+            let linePoints = 0;
+            let label = '';
+            if (cleared === 1) {
+                linePoints = 250 * level;
+                label = `+${linePoints}`;
+                backToBackTetris = false;
+            } else if (cleared === 2) {
+                linePoints = 750 * level;
+                label = `DOUBLE +${linePoints}`;
+                backToBackTetris = false;
+            } else if (cleared === 3) {
+                linePoints = 1500 * level;
+                label = `TRIPLE +${linePoints}`;
+                backToBackTetris = false;
+            } else if (cleared >= 4) {
+                linePoints = (backToBackTetris ? 3500 : 2500) * level;
+                label = backToBackTetris ? `B2B TETRIS +${linePoints}` : `TETRIS +${linePoints}`;
+                backToBackTetris = true;
+            }
+
+            score += linePoints;
+            level = settings.startingLevel + Math.floor(lines / 8);
+            fallSpeed = getSpeedForLevel(level);
+
+            triggerScreenShake();
+            spawnFloatingText(canvas.width / 2, lastClearedY, label, cleared >= 4 ? '#f472b6' : '#38bdf8');
+
+            playTone(520, 'triangle', 0.12, 0.1);
+            setTimeout(() => playTone(780, 'triangle', 0.16, 0.1), 70);
+            updateUI();
+        }
+    }
+
+    function triggerGameOver() {
+        gameState = 'GAMEOVER';
+        triggerScreenShake();
+        finalScore.textContent = score;
+        finalLines.textContent = lines;
+        remarkText.textContent = getScoreRemark(score);
+        gameOverOverlay.classList.remove('hidden');
+        playTone(150, 'sawtooth', 0.35, 0.14);
+        setTimeout(() => playTone(90, 'sawtooth', 0.4, 0.14), 120);
+    }
+
+    // Verzamel Pac-Man item op een cel indien aanwezig
+    function collectItemAt(r, c) {
+        if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return 0;
+        const item = itemGrid[r][c];
+        if (item === 'cherry') {
+            itemGrid[r][c] = null;
+            spawnLineParticles(r * cellSize - scrollOffset, '#f43f5e');
+            return 15 * level;
+        } else if (item === 'pellet') {
+            itemGrid[r][c] = null;
+            spawnLineParticles(r * cellSize - scrollOffset, '#fde047');
+            return 5 * level;
+        }
+        return 0;
+    }
+
+    // Zoek de volgende stap voor een rollende Kong Barrel over trap-achtige structuren
+    function findNextBarrelStep(row, col) {
+        const isFree = (r, c) => r >= 0 && r < ROWS && c >= 0 && c < COLS && grid[r][c] === null;
+
+        if (isFree(row + 1, col)) {
+            return { row: row + 1, col, dir: 0 };
+        }
+
+        const canLeft = isFree(row, col - 1) && isFree(row + 1, col - 1);
+        const canRight = isFree(row, col + 1) && isFree(row + 1, col + 1);
+
+        if (canLeft && canRight) {
+            const side = Math.random() < 0.5 ? -1 : 1;
+            return { row: row + 1, col: col + side, dir: side };
+        }
+        if (canLeft) return { row: row + 1, col: col - 1, dir: -1 };
+        if (canRight) return { row: row + 1, col: col + 1, dir: 1 };
+
+        return null;
+    }
+
+    function lockProjectile(row) {
+        const { shape, color, col, isBomb, isBarrel, isPuyo, puyoId } = projectile;
+
+        if (isBarrel) {
+            const startRow = Math.max(0, Math.min(ROWS - 1, row));
+            const itemBonus = collectItemAt(startRow, col);
+            if (itemBonus > 0) {
+                score += itemBonus;
+                spawnFloatingText((col + 0.5) * cellSize, startRow * cellSize - scrollOffset, `+${itemBonus}`, '#fde047');
+            }
+            const nextStep = findNextBarrelStep(startRow, col);
+            if (nextStep) {
+                rollingBarrels.push({
+                    fromRow: startRow,
+                    fromCol: col,
+                    row: nextStep.row,
+                    col: nextStep.col,
+                    progress: 0,
+                    speed: 0.22
+                });
+                playTone(220, 'triangle', 0.08, 0.09);
+            } else {
+                grid[startRow][col] = 'BARREL';
+                puyoIdGrid[startRow][col] = null;
+                score += Math.max(0, startRow) * 10;
+                playTone(170, 'sawtooth', 0.09, 0.08);
+                checkLines();
+            }
+            updateUI();
+            projectile = null;
+            return;
+        }
+
+        if (isBomb) {
+            let hitRow = -1;
+            for (let r = Math.max(0, row); r < ROWS; r++) {
+                if (grid[r][col] !== null) {
+                    hitRow = r;
+                    break;
+                }
+            }
+
+            const boomY = (hitRow >= 0 ? hitRow : row) * cellSize - scrollOffset;
+            spawnLineParticles(boomY, '#f97316');
+            spawnLineParticles(boomY, '#facc15');
+            triggerScreenShake();
+            playTone(110, 'sawtooth', 0.25, 0.16);
+            setTimeout(() => playTone(70, 'square', 0.2, 0.12), 50);
+
+            if (hitRow >= 0 && hitRow < ROWS && col >= 0 && col < COLS && grid[hitRow][col] !== null) {
+                grid[hitRow][col] = null;
+                puyoIdGrid[hitRow][col] = null;
+                itemGrid[hitRow][col] = null;
+                const bombPts = 150 * level;
+                score += bombPts;
+                spawnFloatingText((col + 0.5) * cellSize, boomY, `BOOM +${bombPts}`, '#fb923c');
+                updateUI();
+            } else {
+                spawnFloatingText((col + 0.5) * cellSize, boomY, 'BOOM!', '#fb923c');
+            }
+            projectile = null;
+            return;
+        }
+
+        let itemBonus = 0;
+        let collectedCherries = 0;
+        let collectedPellets = 0;
+
+        for (let r = 0; r < shape.length; r++) {
+            for (let c = 0; c < shape[r].length; c++) {
+                if (shape[r][c]) {
+                    const gr = row + r;
+                    const gc = col + c;
+                    if (gr >= 0 && gr < ROWS && gc >= 0 && gc < COLS) {
+                        const item = itemGrid[gr][gc];
+                        if (item === 'cherry') {
+                            itemBonus += 15 * level;
+                            collectedCherries++;
+                            itemGrid[gr][gc] = null;
+                            spawnLineParticles(gr * cellSize - scrollOffset, '#f43f5e');
+                        } else if (item === 'pellet') {
+                            itemBonus += 5 * level;
+                            collectedPellets++;
+                            itemGrid[gr][gc] = null;
+                            spawnLineParticles(gr * cellSize - scrollOffset, '#fde047');
+                        }
+                        grid[gr][gc] = isPuyo ? 'PUYO' : color;
+                        puyoIdGrid[gr][gc] = isPuyo ? puyoId : null;
+                    }
+                }
+            }
+        }
+
+        if (itemBonus > 0) {
+            score += itemBonus;
+            const itemLabel = collectedCherries > 0 && collectedPellets === 0
+                ? `🍒 +${itemBonus}`
+                : collectedPellets > 0 && collectedCherries === 0
+                    ? `• +${itemBonus}`
+                    : `🍒• +${itemBonus}`;
+            const itemColor = collectedCherries > 0 ? '#fb7185' : '#fde047';
+            spawnFloatingText(
+                (col + shape[0].length / 2) * cellSize,
+                row * cellSize - scrollOffset - 8,
+                itemLabel,
+                itemColor
+            );
+            playTone(collectedCherries > 0 ? 880 : 660, 'sine', 0.11, 0.09);
+        }
+
+        const dropPts = Math.max(0, row) * 10;
+        score += dropPts;
+        if (dropPts > 0) {
+            spawnFloatingText((col + shape[0].length / 2) * cellSize, (row + shape.length) * cellSize - scrollOffset, `+${dropPts}`, '#cbd5e1');
+        }
+        updateUI();
+        projectile = null;
+        playTone(180, 'sawtooth', 0.09, 0.08);
+
+        if (isPuyo) {
+            resolveConnectedPuyos();
+        }
+        checkLines();
+    }
+
+    // Extra pixel-achtige Kong Barrel (8x8 pixel-grid)
+    function drawKongBarrel(x, y, size, alpha = 1, angle = 0) {
+        const cx = x + size / 2;
+        const cy = y + size / 2;
+        const grid8 = [
+            '01111110',
+            '12222221',
+            '13333331',
+            '12222221',
+            '12422221',
+            '12222221',
+            '13333331',
+            '01111110'
+        ];
+        const palette = {
+            '1': '#451a03',
+            '2': '#b45309',
+            '3': '#f59e0b',
+            '4': '#fef08a'
+        };
+        const px = Math.max(2, Math.floor((size * 0.84) / 8));
+        const total = px * 8;
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.translate(cx, cy);
+        if (angle) ctx.rotate(angle);
+
+        const ox = -total / 2;
+        const oy = -total / 2;
+        for (let r = 0; r < 8; r++) {
+            for (let c = 0; c < 8; c++) {
+                const ch = grid8[r][c];
+                if (ch !== '0') {
+                    ctx.fillStyle = palette[ch];
+                    ctx.fillRect(Math.round(ox + c * px), Math.round(oy + r * px), px, px);
+                }
+            }
+        }
+
+        ctx.restore();
+    }
+
+    // Pixel-achtige Puyo-cel
+    function drawPuyoCell(x, y, size, alpha = 1) {
+        const px = Math.max(2, Math.floor((size * 0.86) / 6));
+        const total = px * 6;
+        const ox = x + (size - total) / 2;
+        const oy = y + (size - total) / 2;
+        const pulse = Math.sin(performance.now() * 0.012) * 0.5 + 0.5;
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = '#701a75';
+        ctx.fillRect(Math.round(ox), Math.round(oy), total, total);
+
+        ctx.fillStyle = '#d946ef';
+        ctx.fillRect(Math.round(ox + px), Math.round(oy + px), total - px * 2, total - px * 2);
+
+        ctx.fillStyle = pulse > 0.5 ? '#fef08a' : '#f5d0fe';
+        ctx.fillRect(Math.round(ox + px), Math.round(oy + px), px, px);
+        ctx.fillRect(Math.round(ox + px * 4), Math.round(oy + px), px, px);
+        ctx.fillRect(Math.round(ox + px * 2), Math.round(oy + px * 3), px * 2, px);
+        ctx.restore();
+    }
+
+    function drawBomb(x, y, size) {
+        const cx = x + size / 2;
+        const cy = y + size / 2 + 2;
+        const rad = size * 0.36;
+        const pulse = Math.sin(performance.now() * 0.015) * 0.5 + 0.5;
+
+        ctx.save();
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(cx + rad * 0.3, cy - rad * 0.8);
+        ctx.quadraticCurveTo(cx + rad * 0.7, cy - rad * 1.3, cx + rad * 0.9, cy - rad * 0.9);
+        ctx.stroke();
+
+        ctx.fillStyle = pulse > 0.5 ? '#facc15' : '#f97316';
+        ctx.beginPath();
+        ctx.arc(cx + rad * 0.9, cy - rad * 0.9, 2.5 + pulse * 2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#0f172a';
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+        ctx.beginPath();
+        ctx.arc(cx - rad * 0.3, cy - rad * 0.3, rad * 0.25, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    }
+
+    function drawBreakoutBall(x, y, radius) {
+        ctx.save();
+        ctx.fillStyle = '#38bdf8';
+        ctx.shadowColor = '#38bdf8';
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.arc(x, y, radius, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = '#e0f2fe';
+        ctx.beginPath();
+        ctx.arc(x - radius * 0.3, y - radius * 0.3, radius * 0.32, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    }
+
+    function drawBlock(x, y, size, color, alpha = 1) {
+        if (color === 'ASTEROID') {
+            drawAsteroid(x, y, size, alpha);
+            return;
+        }
+        if (color === 'BARREL') {
+            drawKongBarrel(x, y, size, alpha);
+            return;
+        }
+        if (color === 'PUYO') {
+            drawPuyoCell(x, y, size, alpha);
+            return;
+        }
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = color;
+        const pad = 1.5;
+        const r = Math.max(3, size * 0.18);
+
+        ctx.beginPath();
+        ctx.roundRect(x + pad, y + pad, size - pad * 2, size - pad * 2, r);
+        ctx.fill();
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+        ctx.beginPath();
+        ctx.roundRect(x + pad + 2, y + pad + 2, size - pad * 2 - 4, (size - pad * 2) * 0.35, r / 2);
+        ctx.fill();
+        ctx.restore();
+    }
+
+    function drawAsteroid(x, y, size, alpha = 1) {
+        const cx = x + size / 2;
+        const cy = y + size / 2;
+        const r = size * 0.42;
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = '#57534e';
+        ctx.strokeStyle = '#a8a29e';
+        ctx.lineWidth = Math.max(1.5, size * 0.06);
+
+        ctx.beginPath();
+        ctx.moveTo(cx - r * 0.8, cy - r * 0.3);
+        ctx.lineTo(cx - r * 0.2, cy - r * 0.9);
+        ctx.lineTo(cx + r * 0.6, cy - r * 0.65);
+        ctx.lineTo(cx + r * 0.9, cy + r * 0.1);
+        ctx.lineTo(cx + r * 0.45, cy + r * 0.85);
+        ctx.lineTo(cx - r * 0.45, cy + r * 0.75);
+        ctx.lineTo(cx - r * 0.9, cy + r * 0.25);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#44403c';
+        ctx.beginPath();
+        ctx.arc(cx - r * 0.25, cy - r * 0.15, r * 0.22, 0, Math.PI * 2);
+        ctx.arc(cx + r * 0.3, cy + r * 0.25, r * 0.16, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+    }
+
+    function drawPacmanItem(x, y, size, itemType) {
+        const cx = x + size / 2;
+        const cy = y + size / 2;
+        ctx.save();
+
+        if (itemType === 'pellet') {
+            const rad = Math.max(3, size * 0.16);
+            ctx.fillStyle = '#fde047';
+            ctx.shadowColor = '#facc15';
+            ctx.shadowBlur = 6;
+            ctx.beginPath();
+            ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+            ctx.fill();
+        } else if (itemType === 'cherry') {
+            const r = Math.max(3.5, size * 0.16);
+            const leftCx = cx - r * 1.15;
+            const rightCx = cx + r * 1.15;
+            const berryCy = cy + r * 0.75;
+            const stemTopY = cy - size * 0.26;
+
+            ctx.strokeStyle = '#4ade80';
+            ctx.lineWidth = Math.max(1.5, size * 0.06);
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(leftCx, berryCy - r * 0.6);
+            ctx.quadraticCurveTo(cx, stemTopY, cx + r * 0.3, stemTopY - r * 0.35);
+            ctx.moveTo(rightCx, berryCy - r * 0.6);
+            ctx.quadraticCurveTo(cx + r * 0.2, stemTopY, cx + r * 0.3, stemTopY - r * 0.35);
+            ctx.stroke();
+
+            ctx.fillStyle = '#22c55e';
+            ctx.beginPath();
+            ctx.ellipse(cx + r * 0.85, stemTopY, r * 0.75, r * 0.35, -0.4, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#f43f5e';
+            ctx.beginPath();
+            ctx.arc(leftCx, berryCy, r, 0, Math.PI * 2);
+            ctx.arc(rightCx, berryCy, r, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+            ctx.beginPath();
+            ctx.arc(leftCx - r * 0.35, berryCy - r * 0.35, r * 0.28, 0, Math.PI * 2);
+            ctx.arc(rightCx - r * 0.35, berryCy - r * 0.35, r * 0.28, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        ctx.restore();
+    }
+
+    let lastTime = 0;
+    function update(dt) {
+        if (gameState !== 'PLAYING') return;
+
+        if (muzzleFlash > 0) {
+            muzzleFlash = Math.max(0, muzzleFlash - dt * 0.008);
+        }
+
+        fallSpeed = getSpeedForLevel(level);
+        const movePx = fallSpeed * (dt / 16.67);
+        scrollOffset += movePx;
+
+        if (scrollOffset >= cellSize) {
+            scrollOffset -= cellSize;
+            addBottomRow();
+        }
+
+        if (projectile) {
+            projectile.y += projectile.speed * (dt / 16.67);
+            const { maxAllowedTopRow, hasLanded } = findLandingRow(
+                projectile.shape,
+                projectile.col,
+                projectile.y
+            );
+
+            if (hasLanded) {
+                lockProjectile(Math.max(0, maxAllowedTopRow));
+            }
+        }
+
+        for (let i = rollingBarrels.length - 1; i >= 0; i--) {
+            const barrel = rollingBarrels[i];
+            barrel.progress += barrel.speed * (dt / 16.67);
+
+            if (barrel.progress >= 1) {
+                const bonus = collectItemAt(barrel.row, barrel.col);
+                if (bonus > 0) {
+                    score += bonus;
+                    spawnFloatingText((barrel.col + 0.5) * cellSize, barrel.row * cellSize - scrollOffset, `+${bonus}`, '#fde047');
+                    updateUI();
+                }
+
+                const nextStep = findNextBarrelStep(barrel.row, barrel.col);
+                if (nextStep) {
+                    barrel.fromRow = barrel.row;
+                    barrel.fromCol = barrel.col;
+                    barrel.row = nextStep.row;
+                    barrel.col = nextStep.col;
+                    barrel.progress = 0;
+                    playTone(nextStep.dir === 0 ? 190 : 250, 'triangle', 0.04, 0.05);
+                } else {
+                    if (barrel.row >= 0 && barrel.row < ROWS && barrel.col >= 0 && barrel.col < COLS) {
+                        grid[barrel.row][barrel.col] = 'BARREL';
+                        puyoIdGrid[barrel.row][barrel.col] = null;
+                    }
+                    score += Math.max(0, barrel.row) * 10;
+                    updateUI();
+                    rollingBarrels.splice(i, 1);
+                    playTone(165, 'sawtooth', 0.08, 0.08);
+                    checkLines();
+                }
+            }
+        }
+
+        const redLineY = playerY + cellSize * 0.45;
+        for (let i = breakoutBalls.length - 1; i >= 0; i--) {
+            const ball = breakoutBalls[i];
+            const step = dt / 16.67;
+            ball.x += ball.vx * step;
+            ball.y += ball.vy * step;
+
+            if (ball.x - ball.radius <= 0) {
+                ball.x = ball.radius;
+                ball.vx = Math.abs(ball.vx);
+                playTone(320, 'sine', 0.04, 0.05);
+            } else if (ball.x + ball.radius >= canvas.width) {
+                ball.x = canvas.width - ball.radius;
+                ball.vx = -Math.abs(ball.vx);
+                playTone(320, 'sine', 0.04, 0.05);
+            }
+
+            if (ball.y + ball.radius >= canvas.height) {
+                ball.y = canvas.height - ball.radius;
+                ball.vy = -Math.abs(ball.vy);
+            }
+
+            const col = Math.floor(ball.x / cellSize);
+            const row = Math.floor((ball.y + scrollOffset) / cellSize);
+            if (row >= 0 && row < ROWS && col >= 0 && col < COLS && grid[row][col] !== null) {
+                const hitColor = grid[row][col];
+                grid[row][col] = null;
+                puyoIdGrid[row][col] = null;
+                itemGrid[row][col] = null;
+                const ballPts = 120 * level;
+                score += ballPts;
+                spawnLineParticles(row * cellSize - scrollOffset, hitColor || '#38bdf8');
+                spawnFloatingText((col + 0.5) * cellSize, row * cellSize - scrollOffset, `+${ballPts}`, '#38bdf8');
+                playTone(540, 'triangle', 0.07, 0.08);
+                updateUI();
+
+                ball.vy = -Math.abs(ball.vy);
+                ball.vx += (Math.random() - 0.5) * 1.4;
+            }
+
+            if (ball.vy < 0 && ball.y <= redLineY) {
+                breakoutBalls.splice(i, 1);
+            }
+        }
+
+        for (let r = 0; r < ROWS; r++) {
+            for (let c = 0; c < COLS; c++) {
+                if (grid[r][c] === 'ASTEROID') {
+                    let hasBlockAbove = false;
+                    for (let ar = 0; ar < r; ar++) {
+                        if (grid[ar][c] !== null) {
+                            hasBlockAbove = true;
+                            break;
+                        }
+                    }
+                    if (!hasBlockAbove) {
+                        grid[r][c] = null;
+                        puyoIdGrid[r][c] = null;
+                        const ay = r * cellSize - scrollOffset;
+                        flyingAsteroids.push({
+                            col: c,
+                            x: c * cellSize,
+                            y: ay,
+                            vy: -Math.max(4.5, cellSize * 0.22),
+                            size: cellSize
+                        });
+                        playTone(190, 'sawtooth', 0.12, 0.08);
+                        spawnFloatingText((c + 0.5) * cellSize, ay, '⚠️', '#fbbf24');
+                    }
+                }
+            }
+        }
+
+        const shipHalfW = (currentPiece.shape[0].length * cellSize) / 2;
+        const shipCenterX = (pieceCol + currentPiece.shape[0].length / 2) * cellSize;
+        const shipLeftX = shipCenterX - shipHalfW;
+        const shipRightX = shipCenterX + shipHalfW;
+        const shipTopY = Math.max(10, playerY - cellSize * 0.6 - 12);
+        const shipBottomY = playerY + cellSize * 0.45;
+
+        for (let i = flyingAsteroids.length - 1; i >= 0; i--) {
+            const ast = flyingAsteroids[i];
+            ast.y += ast.vy * (dt / 16.67);
+
+            const astLeftX = ast.x + 4;
+            const astRightX = ast.x + ast.size - 4;
+            const astTopY = ast.y + 4;
+            const astBottomY = ast.y + ast.size - 4;
+
+            const hitsShipX = astRightX > shipLeftX && astLeftX < shipRightX;
+            const hitsShipY = astBottomY > shipTopY && astTopY < shipBottomY;
+
+            if (hitsShipX && hitsShipY) {
+                triggerGameOver();
+                return;
+            }
+
+            if (ast.y + ast.size < 0) {
+                flyingAsteroids.splice(i, 1);
+            }
+        }
+
+        for (let r = 0; r < ROWS; r++) {
+            for (let c = 0; c < COLS; c++) {
+                if (grid[r][c] !== null) {
+                    const blockLeftX = c * cellSize;
+                    const blockRightX = blockLeftX + cellSize;
+                    const blockTopY = r * cellSize - scrollOffset;
+                    const blockBottomY = blockTopY + cellSize;
+
+                    const overlapsX = blockRightX > shipLeftX && blockLeftX < shipRightX;
+                    const overlapsY = blockBottomY > shipTopY && blockTopY <= shipBottomY;
+
+                    if (blockTopY <= shipBottomY || (overlapsX && overlapsY)) {
+                        triggerGameOver();
+                        return;
+                    }
+                }
+            }
+        }
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+            const p = particles[i];
+            p.x += p.vx;
+            p.y += p.vy;
+            p.life -= 0.03;
+            if (p.life <= 0) particles.splice(i, 1);
+        }
+
+        for (let i = floatingTexts.length - 1; i >= 0; i--) {
+            const ft = floatingTexts[i];
+            ft.y += ft.vy * (dt / 16.67);
+            ft.life -= 0.022 * (dt / 16.67);
+            if (ft.life <= 0) floatingTexts.splice(i, 1);
+        }
+
+        updateUI();
+    }
+
+    function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        ctx.save();
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.018)';
+        for (let sy = 0; sy < canvas.height; sy += 4) {
+            ctx.fillRect(0, sy, canvas.width, 1);
+        }
+        ctx.restore();
+
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.04)';
+        ctx.lineWidth = 1;
+        for (let c = 1; c < COLS; c++) {
+            ctx.beginPath();
+            ctx.moveTo(c * cellSize, 0);
+            ctx.lineTo(c * cellSize, canvas.height);
+            ctx.stroke();
+        }
+
+        ctx.save();
+        ctx.strokeStyle = 'rgba(244, 63, 94, 0.35)';
+        ctx.setLineDash([6, 6]);
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, playerY + cellSize * 0.45);
+        ctx.lineTo(canvas.width, playerY + cellSize * 0.45);
+        ctx.stroke();
+        ctx.restore();
+
+        for (let r = 0; r < ROWS; r++) {
+            for (let c = 0; c < COLS; c++) {
+                const x = c * cellSize;
+                const y = r * cellSize - scrollOffset;
+                if (grid[r][c]) {
+                    drawBlock(x, y, cellSize, grid[r][c]);
+                }
+                if (itemGrid[r] && itemGrid[r][c]) {
+                    drawPacmanItem(x, y, cellSize, itemGrid[r][c]);
+                }
+            }
+        }
+
+        if (currentPiece) {
+            let ghostRow = 0;
+            while (ghostRow + currentPiece.shape.length < ROWS && !checkCollision(currentPiece.shape, pieceCol, ghostRow + 1)) {
+                ghostRow++;
+            }
+
+            const targetGhostRow = currentPiece.isBomb
+                ? Math.min(ROWS - 1, ghostRow + 1)
+                : ghostRow;
+
+            const shape = currentPiece.shape;
+            for (let r = 0; r < shape.length; r++) {
+                for (let c = 0; c < shape[r].length; c++) {
+                    if (shape[r][c]) {
+                        const gx = (pieceCol + c) * cellSize;
+                        const gy = (targetGhostRow + r) * cellSize - scrollOffset;
+                        ctx.save();
+                        if (currentPiece.isPuyo) {
+                            ctx.strokeStyle = '#e879f9';
+                            ctx.globalAlpha = 0.75;
+                            ctx.lineWidth = 2;
+                            ctx.strokeRect(gx + 3, gy + 3, cellSize - 6, cellSize - 6);
+                        } else if (currentPiece.isBarrel) {
+                            ctx.strokeStyle = '#f59e0b';
+                            ctx.globalAlpha = 0.7;
+                            ctx.lineWidth = 2;
+                            ctx.strokeRect(gx + 3, gy + 3, cellSize - 6, cellSize - 6);
+                        } else if (currentPiece.isBall) {
+                            ctx.strokeStyle = '#38bdf8';
+                            ctx.globalAlpha = 0.65;
+                            ctx.lineWidth = 2;
+                            ctx.beginPath();
+                            ctx.arc(gx + cellSize / 2, gy + cellSize / 2, Math.max(5, cellSize * 0.25), 0, Math.PI * 2);
+                            ctx.stroke();
+                        } else if (currentPiece.isBomb) {
+                            ctx.fillStyle = 'rgba(239, 68, 68, 0.24)';
+                            ctx.fillRect(gx + 2, gy + 2, cellSize - 4, cellSize - 4);
+                            ctx.strokeStyle = '#facc15';
+                            ctx.globalAlpha = 0.95;
+                            ctx.lineWidth = 3;
+                            ctx.strokeRect(gx + 2, gy + 2, cellSize - 4, cellSize - 4);
+                            ctx.strokeStyle = '#ef4444';
+                            ctx.lineWidth = 1.5;
+                            ctx.strokeRect(gx + 5, gy + 5, cellSize - 10, cellSize - 10);
+                        } else {
+                            ctx.strokeStyle = currentPiece.color;
+                            ctx.globalAlpha = 0.35;
+                            ctx.lineWidth = 2;
+                            ctx.strokeRect(gx + 3, gy + 3, cellSize - 6, cellSize - 6);
+                        }
+                        ctx.restore();
+                    }
+                }
+            }
+        }
+
+        if (projectile) {
+            const { shape, color, col, y, isBomb, isBarrel, isPuyo } = projectile;
+            const { maxAllowedTopRow } = findLandingRow(shape, col, y);
+            const clampedY = Math.min(y, maxAllowedTopRow * cellSize - scrollOffset);
+            if (isBarrel) {
+                drawKongBarrel(col * cellSize, clampedY, cellSize);
+            } else if (isBomb) {
+                drawBomb(col * cellSize, clampedY, cellSize);
+            } else {
+                for (let r = 0; r < shape.length; r++) {
+                    for (let c = 0; c < shape[r].length; c++) {
+                        if (shape[r][c]) {
+                            drawBlock((col + c) * cellSize, clampedY + r * cellSize, cellSize, isPuyo ? 'PUYO' : color);
+                        }
+                    }
+                }
+            }
+        }
+
+        for (const barrel of rollingBarrels) {
+            const interpCol = barrel.fromCol + (barrel.col - barrel.fromCol) * barrel.progress;
+            const interpRow = barrel.fromRow + (barrel.row - barrel.fromRow) * barrel.progress;
+            const bx = interpCol * cellSize;
+            const by = interpRow * cellSize - scrollOffset;
+            const dir = barrel.col - barrel.fromCol;
+            const angle = dir !== 0 ? barrel.progress * Math.PI * 0.5 * dir : 0;
+            drawKongBarrel(bx, by, cellSize, 1, angle);
+
+            if (dir !== 0) {
+                ctx.save();
+                ctx.fillStyle = '#fde047';
+                ctx.globalAlpha = 0.85;
+                ctx.beginPath();
+                ctx.arc(bx + cellSize * (dir > 0 ? 0.2 : 0.8), by + cellSize * 0.92, Math.max(1.5, cellSize * 0.07), 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        if (currentPiece) {
+            const shape = currentPiece.shape;
+            const startX = pieceCol * cellSize;
+            const startY = playerY - cellSize * 0.6;
+
+            if (currentPiece.isBarrel) {
+                drawKongBarrel(startX, startY, cellSize);
+            } else if (currentPiece.isBall) {
+                drawBreakoutBall(startX + cellSize / 2, startY + cellSize / 2, Math.max(6, cellSize * 0.28));
+            } else if (currentPiece.isBomb) {
+                drawBomb(startX, startY, cellSize);
+            } else {
+                for (let r = 0; r < shape.length; r++) {
+                    for (let c = 0; c < shape[r].length; c++) {
+                        if (shape[r][c]) {
+                            drawBlock(
+                                startX + c * cellSize,
+                                startY + r * cellSize,
+                                cellSize,
+                                currentPiece.isPuyo ? 'PUYO' : currentPiece.color,
+                                0.95
+                            );
+                        }
+                    }
+                }
+            }
+
+            const shipX = startX + (shape[0].length * cellSize) / 2;
+            const shipY = Math.max(10, startY - 12);
+            ctx.save();
+            ctx.fillStyle = '#f8fafc';
+            ctx.beginPath();
+            ctx.moveTo(shipX, shipY + 10);
+            ctx.lineTo(shipX - 12, shipY - 4);
+            ctx.lineTo(shipX + 12, shipY - 4);
+            ctx.closePath();
+            ctx.fill();
+
+            if (muzzleFlash > 0) {
+                ctx.globalAlpha = muzzleFlash;
+                ctx.strokeStyle = '#38bdf8';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(shipX, shipY + 12);
+                ctx.lineTo(shipX, shipY + 26);
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        for (const p of particles) {
+            ctx.save();
+            ctx.globalAlpha = p.life;
+            ctx.fillStyle = p.color;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+
+        for (const ball of breakoutBalls) {
+            drawBreakoutBall(ball.x, ball.y, ball.radius);
+        }
+
+        for (const ast of flyingAsteroids) {
+            drawAsteroid(ast.x, ast.y, ast.size);
+        }
+
+        for (const ft of floatingTexts) {
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, ft.life);
+            ctx.font = `700 ${Math.max(12, Math.round(cellSize * 0.44))}px 'Fredoka', sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = 'rgba(15, 23, 42, 0.9)';
+            ctx.strokeText(ft.text, ft.x, ft.y);
+            ctx.fillStyle = ft.color;
+            ctx.fillText(ft.text, ft.x, ft.y);
+            ctx.restore();
+        }
+    }
+
+    function gameLoop(timestamp) {
+        if (!lastTime) lastTime = timestamp;
+        const dt = Math.min(50, timestamp - lastTime);
+        lastTime = timestamp;
+
+        update(dt);
+        draw();
+        requestAnimationFrame(gameLoop);
+    }
+
+    function switchStartTab(tab) {
+        if (tab === 'play') {
+            playTabContent.classList.remove('hidden');
+            settingsTabContent.classList.add('hidden');
+            settingsTabContent.classList.remove('flex');
+            tabPlay.className = 'flex-1 py-1.5 rounded-lg text-xs font-bold tracking-wide transition bg-indigo-600 text-white shadow';
+            tabSettings.className = 'flex-1 py-1.5 rounded-lg text-xs font-bold tracking-wide transition text-slate-400 hover:text-white';
+        } else {
+            playTabContent.classList.add('hidden');
+            settingsTabContent.classList.remove('hidden');
+            settingsTabContent.classList.add('flex');
+            tabSettings.className = 'flex-1 py-1.5 rounded-lg text-xs font-bold tracking-wide transition bg-indigo-600 text-white shadow';
+            tabPlay.className = 'flex-1 py-1.5 rounded-lg text-xs font-bold tracking-wide transition text-slate-400 hover:text-white';
+        }
+    }
+
+    function updateSettingsUI() {
+        if (settings.sfx) {
+            sfxToggleBtn.textContent = 'ON';
+            sfxToggleBtn.className = 'px-3.5 py-1 rounded-lg text-xs font-bold tracking-wider transition bg-emerald-500 text-slate-950 shadow';
+        } else {
+            sfxToggleBtn.textContent = 'OFF';
+            sfxToggleBtn.className = 'px-3.5 py-1 rounded-lg text-xs font-bold tracking-wider transition bg-rose-500 text-white shadow';
+        }
+
+        if (settings.asteroids) {
+            asteroidsToggleBtn.textContent = 'ON';
+            asteroidsToggleBtn.className = 'px-3.5 py-1 rounded-lg text-xs font-bold tracking-wider transition bg-emerald-500 text-slate-950 shadow';
+        } else {
+            asteroidsToggleBtn.textContent = 'OFF';
+            asteroidsToggleBtn.className = 'px-3.5 py-1 rounded-lg text-xs font-bold tracking-wider transition bg-rose-500 text-white shadow';
+        }
+
+        if (settings.kongBarrels) {
+            barrelsToggleBtn.textContent = 'ON';
+            barrelsToggleBtn.className = 'px-3.5 py-1 rounded-lg text-xs font-bold tracking-wider transition bg-emerald-500 text-slate-950 shadow';
+        } else {
+            barrelsToggleBtn.textContent = 'OFF';
+            barrelsToggleBtn.className = 'px-3.5 py-1 rounded-lg text-xs font-bold tracking-wider transition bg-rose-500 text-white shadow';
+        }
+
+        if (settings.puyos) {
+            puyosToggleBtn.textContent = 'ON';
+            puyosToggleBtn.className = 'px-3.5 py-1 rounded-lg text-xs font-bold tracking-wider transition bg-emerald-500 text-slate-950 shadow';
+        } else {
+            puyosToggleBtn.textContent = 'OFF';
+            puyosToggleBtn.className = 'px-3.5 py-1 rounded-lg text-xs font-bold tracking-wider transition bg-rose-500 text-white shadow';
+        }
+
+        if (settings.breakoutBalls) {
+            ballsToggleBtn.textContent = 'ON';
+            ballsToggleBtn.className = 'px-3.5 py-1 rounded-lg text-xs font-bold tracking-wider transition bg-emerald-500 text-slate-950 shadow';
+        } else {
+            ballsToggleBtn.textContent = 'OFF';
+            ballsToggleBtn.className = 'px-3.5 py-1 rounded-lg text-xs font-bold tracking-wider transition bg-rose-500 text-white shadow';
+        }
+
+        startLevelBtns.forEach(btn => {
+            const btnLevel = Number(btn.dataset.level);
+            if (btnLevel === settings.startingLevel) {
+                btn.className = 'start-level-btn py-1.5 rounded-lg text-xs font-bold transition bg-amber-400 text-slate-950 shadow';
+            } else {
+                btn.className = 'start-level-btn py-1.5 rounded-lg text-xs font-bold transition bg-slate-700 text-slate-200 hover:bg-slate-600';
+            }
+        });
+
+        levelDisplay.textContent = settings.startingLevel;
+    }
+
+    tabPlay.addEventListener('click', () => switchStartTab('play'));
+    tabSettings.addEventListener('click', () => switchStartTab('settings'));
+
+    sfxToggleBtn.addEventListener('click', () => {
+        settings.sfx = !settings.sfx;
+        updateSettingsUI();
+    });
+
+    asteroidsToggleBtn.addEventListener('click', () => {
+        settings.asteroids = !settings.asteroids;
+        updateSettingsUI();
+    });
+
+    barrelsToggleBtn.addEventListener('click', () => {
+        settings.kongBarrels = !settings.kongBarrels;
+        updateSettingsUI();
+    });
+
+    puyosToggleBtn.addEventListener('click', () => {
+        settings.puyos = !settings.puyos;
+        updateSettingsUI();
+    });
+
+    ballsToggleBtn.addEventListener('click', () => {
+        settings.breakoutBalls = !settings.breakoutBalls;
+        updateSettingsUI();
+    });
+
+    startLevelBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            settings.startingLevel = Number(btn.dataset.level);
+            updateSettingsUI();
+        });
+    });
+
+    document.getElementById('startBtn').addEventListener('click', initGame);
+    document.getElementById('restartBtn').addEventListener('click', initGame);
+    pauseBtn.addEventListener('click', togglePause);
+    document.getElementById('resumeBtn').addEventListener('click', togglePause);
+
+    const bindBtn = (id, fn) => {
+        const el = document.getElementById(id);
+        el.addEventListener('touchstart', (e) => { e.preventDefault(); fn(); }, { passive: false });
+        el.addEventListener('mousedown', (e) => { e.preventDefault(); fn(); });
+    };
+
+    bindBtn('btnLeft', () => movePiece(-1));
+    bindBtn('btnRight', () => movePiece(1));
+    bindBtn('btnRotate', rotatePiece);
+    bindBtn('btnHold', holdPiece);
+    bindBtn('holdBox', holdPiece);
+    bindBtn('btnShoot', () => {
+        muzzleFlash = 1;
+        shootPiece();
+    });
+
+    window.addEventListener('keydown', (e) => {
+        if (e.key.toLowerCase() === 'p' || e.key === 'Escape') {
+            if (gameState === 'PLAYING' || gameState === 'PAUSED') {
+                e.preventDefault();
+                togglePause();
+            }
+            return;
+        }
+        if (gameState !== 'PLAYING') return;
+        if (e.key === 'ArrowLeft') movePiece(-1);
+        if (e.key === 'ArrowRight') movePiece(1);
+        if (e.key === 'ArrowUp') rotatePiece();
+        if (e.key.toLowerCase() === 'c' || e.key === 'Shift') holdPiece();
+        if (e.key === ' ' || e.key === 'ArrowDown') {
+            e.preventDefault();
+            muzzleFlash = 1;
+            shootPiece();
+        }
+    });
+
+    function setupPreview() {
+        resizeCanvas();
+        updateSettingsUI();
+        grid = createEmptyGrid();
+        puyoIdGrid = createEmptyGrid();
+        itemGrid = createEmptyItemGrid();
+        for (let i = 0; i < 3; i++) {
+            addBottomRow();
+        }
+        currentPiece = getRandomPiece();
+        nextPiece = getRandomPiece();
+        heldPiece = null;
+        pieceCol = Math.floor((COLS - currentPiece.shape[0].length) / 2);
+        drawMiniPiece(holdCtx, holdCanvas, heldPiece);
+        drawMiniPiece(nextCtx, nextCanvas, nextPiece);
+        draw();
+    }
+
+    window.onload = () => {
+        setupPreview();
+        requestAnimationFrame(gameLoop);
+    };
+})();
+</script>
+</body>
+</html>
