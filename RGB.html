@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="nl">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
@@ -58,7 +58,7 @@
       padding-right: max(0.45rem, env(safe-area-inset-right));
     }
 
-    /* Atari ruimte-achtergrond met diepe kosmische gloed */
+    /* Atari space background with deep cosmic glow */
     .space-grid-bg {
       background:
         radial-gradient(circle at 18% 22%, rgba(56, 242, 255, 0.14), transparent 42%),
@@ -67,7 +67,7 @@
         linear-gradient(180deg, #020308 0%, #050819 55%, #020308 100%);
     }
 
-    /* Subtiele retro CRT scanlines over het hele scherm */
+    /* Subtle retro CRT scanlines across the entire screen */
     .crt-scanlines::after {
       content: '';
       position: fixed;
@@ -190,7 +190,7 @@
   </style>
 </head>
 <body class="space-grid-bg crt-scanlines flex flex-col w-screen h-screen overflow-hidden">
-  <!-- Bovenste Atari HUD-balk -->
+  <!-- Top Atari HUD bar -->
   <header class="atari-panel safe-x mx-2 mt-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 flex items-center justify-between gap-2 z-20 shrink-0">
     <div class="flex items-center gap-2 sm:gap-3">
       <div class="flex items-center gap-1">
@@ -204,14 +204,14 @@
       </span>
     </div>
 
-    <!-- Volgende kleurbal indicator -->
+    <!-- Next color orb indicator -->
     <div class="flex items-center gap-1.5 sm:gap-2 bg-[#040714] border-2 border-[#4d5ba8] px-2 sm:px-2.5 py-1">
       <span class="text-[9px] sm:text-[10px] uppercase text-[#9aa5ff]">NEXT</span>
       <span id="nextColorDot" class="w-3.5 h-3.5 sm:w-4 sm:h-4 border border-white/75 inline-block"></span>
-      <span id="nextColorLabel" class="text-[9px] sm:text-[10px] tracking-wide text-white">ROOD</span>
+      <span id="nextColorLabel" class="text-[9px] sm:text-[10px] tracking-wide text-white">RED</span>
     </div>
 
-    <!-- Score, Level & Afstand -->
+    <!-- Score, Level & Distance -->
     <div class="flex items-center gap-2.5 sm:gap-4">
       <div class="text-right">
         <div class="text-[8px] sm:text-[9px] uppercase text-[#9aa5ff]">LVL</div>
@@ -231,26 +231,26 @@
       </div>
 
       <div class="flex items-center gap-1 sm:gap-1.5">
-        <button id="soundBtn" type="button" aria-label="Geluid aan of uit" class="ctrl-btn btn-ghost px-2 py-1 text-[10px]">
+        <button id="soundBtn" type="button" aria-label="Toggle sound on or off" class="ctrl-btn btn-ghost px-2 py-1 text-[10px]">
           SFX:ON
         </button>
-        <button id="pauseBtn" type="button" aria-label="Pauzeer spel" class="ctrl-btn btn-ghost px-2 py-1 text-[10px]">
+        <button id="pauseBtn" type="button" aria-label="Pause game" class="ctrl-btn btn-ghost px-2 py-1 text-[10px]">
           PAUSE
         </button>
       </div>
     </div>
   </header>
 
-  <!-- Centraal speelveld -->
+  <!-- Central playfield -->
   <main id="canvasWrap" class="relative flex-1 w-full min-h-0 flex items-center justify-center p-1.5 sm:p-2 overflow-hidden">
     <canvas id="gameCanvas" class="block"></canvas>
 
-    <!-- Atari Combo melding -->
+    <!-- Atari Combo banner -->
     <div id="comboBanner" class="pointer-events-none hidden fixed top-20 left-1/2 z-30 px-3.5 py-1.5 bg-[#070b1f] border-2 border-[#ffd13b] text-[#ffd13b] text-[10px] sm:text-xs tracking-wider shadow-[0_4px_0_#020308] combo-pop">
       COMBO!
     </div>
 
-    <!-- Start / Pauze / Game Over Overlay -->
+    <!-- Start / Pause / Game Over Overlay -->
     <div id="overlayModal" class="absolute inset-0 z-20 flex items-center justify-center p-3 bg-[#02030a]/75">
       <div class="atari-panel max-w-md w-full p-4 sm:p-6 text-center">
         <div class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#050817] border border-[#4d5ba8] text-[9px] uppercase tracking-wider text-[#38f2ff] mb-2.5">
@@ -259,14 +259,14 @@
         </div>
         <h1 id="overlayTitle" class="text-lg sm:text-2xl tracking-wider text-[#ffd13b] mb-2.5">RGB TUNNEL</h1>
         <p id="overlayDesc" class="font-atari-sub text-lg sm:text-xl text-[#dce3ff] leading-snug mb-4">
-          VLIEG DOOR HET SPACE-GRID! JE SCHIP IS 2 BLOKKEN HOOG EN SCHIET OP ALLE RIJEN TOT ONDERAAN (RIJ 7). ELKE 100M GA JE NAAR HET VOLGENDE LEVEL. MAAK 3+ OP EEN RIJ OF TETRIS-VORMEN VOOR COMBO'S!
+          FLY THROUGH THE SPACE GRID! YOUR SHIP IS 2 BLOCKS HIGH AND SHOOTS AT ALL ROWS DOWN TO THE BOTTOM (ROW 7). EVERY 100M YOU ADVANCE TO THE NEXT LEVEL. MATCH 3+ IN A ROW OR TETRIS SHAPES FOR COMBOS!
         </p>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-left font-atari-sub text-base sm:text-lg bg-[#050817] p-3 border-2 border-[#2d3875] mb-4">
-          <div><span class="text-[#38f2ff]">UP / DOWN:</span> W/S, ↑/↓ OF KNOPPEN</div>
-          <div><span class="text-[#ff6b85]">FIRE:</span> SPATIE, ENTER OF SCHIET</div>
-          <div><span class="text-[#ffd13b]">LEVEL UP:</span> ELKE 100 METER</div>
-          <div><span class="text-[#00e676]">COMBO:</span> 3+ LIJN / GELDIGE TETRIS</div>
+          <div><span class="text-[#38f2ff]">UP / DOWN:</span> W/S, ↑/↓ OR BUTTONS</div>
+          <div><span class="text-[#ff6b85]">FIRE:</span> SPACE, ENTER OR FIRE</div>
+          <div><span class="text-[#ffd13b]">CANNON:</span> A = TOP · E = BOTTOM</div>
+          <div><span class="text-[#00e676]">COMBO:</span> 3+ LINE / VALID TETRIS</div>
         </div>
 
         <div id="gameOverStats" class="hidden grid-cols-3 gap-2 mb-4 bg-[#050817] p-2.5 border-2 border-[#2d3875]">
@@ -285,35 +285,37 @@
         </div>
 
         <div class="flex gap-2.5">
-          <button id="resumeBtn" type="button" class="hidden ctrl-btn btn-ghost px-3 py-3 text-[10px] sm:text-xs flex-1">DOORGAAN</button>
+          <button id="resumeBtn" type="button" class="hidden ctrl-btn btn-ghost px-3 py-3 text-[10px] sm:text-xs flex-1">RESUME</button>
           <button id="startBtn" type="button" class="ctrl-btn btn-fire px-4 py-3 text-[10px] sm:text-xs flex-1 atari-blink">START GAME</button>
         </div>
       </div>
     </div>
 
-    <!-- Melding om iPhone een kwartslag te draaien voor een breder veld -->
+    <!-- Prompt to rotate iPhone horizontally for a wider field -->
     <div id="rotatePromptOverlay" class="fixed inset-0 z-50 bg-[#02030a]/95 flex-col items-center justify-center p-6 text-center">
       <div class="atari-panel max-w-xs w-full p-5">
         <div class="text-lg text-[#ffd13b] mb-3">ROTATE SCREEN</div>
-        <h2 class="text-xs text-white mb-2 leading-relaxed">DRAAI JE IPHONE HORIZONTAAL</h2>
+        <h2 class="text-xs text-white mb-2 leading-relaxed">ROTATE YOUR IPHONE HORIZONTALLY</h2>
         <p class="font-atari-sub text-lg text-[#b8c3ff] leading-snug">
-          Gebruik landscape voor een breed Atari-speelveld en volledig zicht op de onderste rij.
+          Use landscape mode for a wide Atari playfield and full view of the bottom row.
         </p>
       </div>
     </div>
   </main>
 
-  <!-- Onderste Atari bedieningsbalk -->
+  <!-- Bottom Atari control bar -->
   <footer class="atari-panel safe-x safe-bottom mx-2 mb-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 flex items-center justify-between gap-2 z-20 shrink-0">
-    <div class="flex items-center gap-2 flex-1 max-w-xs">
-      <button id="upBtn" type="button" class="ctrl-btn btn-nav px-3 sm:px-4 py-2.5 sm:py-3 text-[10px] sm:text-xs flex-1">▲ UP</button>
-      <button id="downBtn" type="button" class="ctrl-btn btn-nav px-3 sm:px-4 py-2.5 sm:py-3 text-[10px] sm:text-xs flex-1">▼ DOWN</button>
+    <div class="flex items-center gap-1.5 sm:gap-2 flex-1 max-w-md">
+      <button id="upBtn" type="button" class="ctrl-btn btn-nav px-2.5 sm:px-3.5 py-2.5 sm:py-3 text-[10px] sm:text-xs flex-1">▲ UP</button>
+      <button id="downBtn" type="button" class="ctrl-btn btn-nav px-2.5 sm:px-3.5 py-2.5 sm:py-3 text-[10px] sm:text-xs flex-1">▼ DOWN</button>
+      <button id="topCannonBtn" type="button" class="ctrl-btn btn-ghost px-2 sm:px-2.5 py-2.5 sm:py-3 text-[9px] sm:text-[10px]">[A] TOP</button>
+      <button id="botCannonBtn" type="button" class="ctrl-btn btn-ghost px-2 sm:px-2.5 py-2.5 sm:py-3 text-[9px] sm:text-[10px]">[E] BOT</button>
     </div>
 
-    <div class="hidden md:flex items-center gap-2 font-atari-sub text-lg text-[#9aa5ff]">
-      <span>SHIP: <strong class="text-white">2-HIGH</strong></span>
+    <div class="hidden xl:flex items-center gap-2 font-atari-sub text-lg text-[#9aa5ff]">
+      <span>CANNON: <strong id="cannonHudLabel" class="text-[#38f2ff]">TOP</strong></span>
       <span>·</span>
-      <span>BOTTOM ROW: <strong class="text-[#00e676]">ACTIVE</strong></span>
+      <span>ALL ROWS: <strong class="text-[#00e676]">0-7</strong></span>
     </div>
 
     <button id="fireBtn" type="button" class="ctrl-btn btn-fire px-4 sm:px-6 py-2.5 sm:py-3 text-[10px] sm:text-xs">
@@ -326,30 +328,30 @@
       'use strict';
 
       // =========================================================================
-      // 1. CONFIGURATIE & KLEUREN
+      // 1. CONFIGURATION & COLORS
       // =========================================================================
-      const ROWS = 8; // Rijen 0 t/m 7; rij 7 is de onderste rij
+      const ROWS = 8; // Rows 0 through 7; row 7 is the bottom row
       const COLS_VISIBLE = 8;
-      const SHIP_HEIGHT = 2; // Ruimteschip is 2 blokken hoog
+      const SHIP_HEIGHT = 2; // Spaceship is 2 blocks high
       const COLORS = ['R', 'G', 'B'];
 
       const PALETTE = {
         R: {
-          name: 'ROOD',
+          name: 'RED',
           hex: '#ff2e54',
           light: '#ff758f',
           dark: '#8f0822',
           glow: 'rgba(255, 46, 84, 0.42)'
         },
         G: {
-          name: 'GROEN',
+          name: 'GREEN',
           hex: '#00e676',
           light: '#69f0ae',
           dark: '#006e37',
           glow: 'rgba(0, 230, 118, 0.42)'
         },
         B: {
-          name: 'BLAUW',
+          name: 'BLUE',
           hex: '#2979ff',
           light: '#82b1ff',
           dark: '#0a3285',
@@ -364,39 +366,39 @@
         }
       };
 
-      // Geldige Tetris-vormen (4 blokken per vorm, expliciet gedefinieerd zodat
-      // uitgesloten geroteerde varianten nooit per ongeluk als combo meetellen)
+      // Valid Tetris shapes (4 blocks per shape, explicitly defined so
+      // excluded rotated variants never accidentally count as combos)
       const VALID_TETROMINO_SHAPES = [
-        // I-stuk (horizontaal en verticaal)
+        // I-piece (horizontal and vertical)
         [[0, 0], [0, 1], [0, 2], [0, 3]],
         [[0, 0], [1, 0], [2, 0], [3, 0]],
-        // O-stuk (2x2)
+        // O-piece (2x2)
         [[0, 0], [0, 1], [1, 0], [1, 1]],
-        // T-stuk (4 klassieke rotaties)
+        // T-piece (4 classic rotations)
         [[0, 1], [1, 0], [1, 1], [1, 2]],
         [[0, 0], [1, 0], [2, 0], [1, 1]],
         [[0, 0], [0, 1], [0, 2], [1, 1]],
         [[0, 1], [1, 0], [1, 1], [2, 1]],
-        // L-stuk (4 klassieke rotaties)
+        // L-piece (4 classic rotations)
         [[0, 0], [1, 0], [2, 0], [2, 1]],
         [[0, 0], [0, 1], [0, 2], [1, 0]],
         [[0, 0], [0, 1], [1, 1], [2, 1]],
         [[0, 2], [1, 0], [1, 1], [1, 2]],
-        // J-stuk (4 klassieke rotaties)
+        // J-piece (4 classic rotations)
         [[0, 1], [1, 1], [2, 0], [2, 1]],
         [[0, 0], [1, 0], [1, 1], [1, 2]],
         [[0, 0], [0, 1], [1, 0], [2, 0]],
         [[0, 0], [0, 1], [0, 2], [1, 2]],
-        // S-stuk (horizontaal en verticaal)
+        // S-piece (horizontal and vertical)
         [[0, 1], [0, 2], [1, 0], [1, 1]],
         [[0, 0], [1, 0], [1, 1], [2, 1]],
-        // Z-stuk (horizontaal en verticaal)
+        // Z-piece (horizontal and vertical)
         [[0, 0], [0, 1], [1, 1], [1, 2]],
         [[0, 1], [1, 0], [1, 1], [2, 0]]
       ];
 
       // =========================================================================
-      // 2. ATARI-ACHTIG GELUID (Web Audio API)
+      // 2. ATARI-STYLE SOUND (Web Audio API)
       // =========================================================================
       const sound = {
         enabled: true,
@@ -454,7 +456,7 @@
       };
 
       // =========================================================================
-      // 3. DOM ELEMENTEN & SPELSTATUS
+      // 3. DOM ELEMENTS & GAME STATE
       // =========================================================================
       const canvas = document.getElementById('gameCanvas');
       const ctx = canvas.getContext('2d');
@@ -483,12 +485,24 @@
       const upBtn = document.getElementById('upBtn');
       const downBtn = document.getElementById('downBtn');
       const fireBtn = document.getElementById('fireBtn');
+      const topCannonBtn = document.getElementById('topCannonBtn');
+      const botCannonBtn = document.getElementById('botCannonBtn');
+      const cannonHudLabel = document.getElementById('cannonHudLabel');
 
       let bestScore = 0;
       try {
         bestScore = parseInt(localStorage.getItem('rgb_tunnel_atari_best_v1') || '0', 10) || 0;
       } catch (_) {}
       bestVal.textContent = String(bestScore);
+
+      // Initialize layout variables before ensureMountainGenerated is called
+      let viewW = 800;
+      let viewH = 420;
+      let cellSize = 44;
+      let boardX = 40;
+      let boardY = 20;
+      let boardCols = COLS_VISIBLE;
+      let pixelUnit = 4;
 
       function randomColor() {
         return COLORS[Math.floor(Math.random() * COLORS.length)];
@@ -507,8 +521,9 @@
         score: 0,
         distanceMeters: 0,
         combosCleared: 0,
-        shipRow: 3, // Bovenste rij van het 2-blokken hoge schip (0..6; bij shipRow=6 beslaat het rijen 6 en 7)
+        shipRow: 3, // Top row of the 2-block high ship (0..6; occupies shipRow and shipRow+1)
         shipFloatRow: 3,
+        activeCannon: 'TOP', // 'TOP' (top cannon = shipRow) | 'BOTTOM' (bottom cannon = shipRow + 1)
         currentColor: randomShotType(),
         nextColor: randomShotType(),
         fireCooldown: 0,
@@ -519,33 +534,45 @@
         generatedUpToCol: 0,
         projectiles: [], // { xCol, row, color, trail: [] }
         particles: [], // { x, y, vx, vy, color, life, maxLife, size }
-        stars: [], // Ruimtesterren voor het ruimte-grid
         comboTimer: 0,
         smoothGhostCol: null,
-        smoothGhostRow: 3
+        smoothGhostRow: 3,
+        stars: Array.from({ length: 36 }, (_, idx) => ({
+          nx: ((idx * 37) % 100) / 100,
+          ny: ((idx * 61) % 100) / 100,
+          speed: 10 + (idx % 5) * 7,
+          size: 1 + (idx % 2),
+          phase: idx * 0.7
+        }))
       };
 
-      let viewW = 800;
-      let viewH = 420;
-      let cellSize = 44;
-      let boardX = 40;
-      let boardY = 20;
-      let boardCols = COLS_VISIBLE;
-      let pixelUnit = 4;
-
-      function initSpaceStars() {
-        state.stars = [];
-        for (let i = 0; i < 48; i++) {
-          state.stars.push({
-            nx: Math.random(),
-            ny: Math.random(),
-            speed: 18 + Math.random() * 42,
-            size: Math.random() < 0.35 ? 2 : 1,
-            phase: Math.random() * Math.PI * 2
-          });
+      function syncCannonUI() {
+        const isTop = state.activeCannon === 'TOP';
+        if (cannonHudLabel) {
+          cannonHudLabel.textContent = isTop ? 'TOP' : 'BOTTOM';
+          cannonHudLabel.style.color = isTop ? '#38f2ff' : '#ffd13b';
+        }
+        if (topCannonBtn && botCannonBtn) {
+          topCannonBtn.style.borderColor = isTop ? '#38f2ff' : '#4d5ba8';
+          topCannonBtn.style.color = isTop ? '#38f2ff' : '#cbd5e1';
+          botCannonBtn.style.borderColor = !isTop ? '#ffd13b' : '#4d5ba8';
+          botCannonBtn.style.color = !isTop ? '#ffd13b' : '#cbd5e1';
         }
       }
-      initSpaceStars();
+
+      function selectCannon(cannonType) {
+        if (cannonType !== 'TOP' && cannonType !== 'BOTTOM') return;
+        if (state.activeCannon === cannonType) return;
+        state.activeCannon = cannonType;
+        syncCannonUI();
+        if (state.mode === 'playing') {
+          sound.playSquare(isTopCannon() ? 580 : 420, isTopCannon() ? 760 : 300, 0.06, 0.045);
+        }
+      }
+
+      function isTopCannon() {
+        return state.activeCannon === 'TOP';
+      }
 
       function syncNextColorUI() {
         const pal = PALETTE[state.nextColor];
@@ -574,7 +601,7 @@
       }
 
       // =========================================================================
-      // 4. BERG GENERATIE & COMBO-DETECTIE (GEEN UITGESLOTEN GEROTEERDE VORMEN)
+      // 4. MOUNTAIN GENERATION & COMBO DETECTION (NO EXCLUDED ROTATED SHAPES)
       // =========================================================================
       function keyOf(row, col) {
         return `${row},${col}`;
@@ -604,7 +631,7 @@
         const targetCol = Math.floor(state.scrollCols) + boardCols + 14;
         while (state.generatedUpToCol <= targetCol) {
           const col = state.generatedUpToCol;
-          // Alle 8 rijen (0 t/m 7, inclusief onderste rij 7) worden gevuld
+          // All 8 rows (0 through 7, including bottom row 7) are filled
           for (let row = 0; row < ROWS; row++) {
             if (col < 5) {
               continue;
@@ -649,10 +676,10 @@
         }
       }
 
-      // Controleert alleen op:
-      // 1) 3+ horizontaal op een rij (inclusief onderste rij 7)
-      // 2) 3+ verticaal op een rij (inclusief onderste rij 7)
-      // 3) Geldige 4-blokken Tetris-vormen (uitgesloten geroteerde vormen tellen NIET mee)
+      // Only checks for:
+      // 1) 3+ horizontally in a row (including bottom row 7)
+      // 2) 3+ vertically in a row (including bottom row 7)
+      // 3) Valid 4-block Tetris shapes (excluded rotated shapes do NOT count)
       function checkAndClearCombos(centerRow, centerCol) {
         const startRow = Math.max(0, centerRow - 4);
         const endRow = Math.min(ROWS - 1, centerRow + 4);
@@ -662,7 +689,7 @@
         const toRemove = new Set();
         const reasons = [];
 
-        // 1. Horizontaal 3+ op een rij
+        // 1. Horizontal 3+ in a row
         for (let r = startRow; r <= endRow; r++) {
           let runColor = null;
           let runCols = [];
@@ -685,7 +712,7 @@
           }
         }
 
-        // 2. Verticaal 3+ op een rij
+        // 2. Vertical 3+ in a row
         for (let c = startCol; c <= endCol; c++) {
           let runColor = null;
           let runRows = [];
@@ -708,7 +735,7 @@
           }
         }
 
-        // 3. Alleen expliciet toegestane Tetris-vormen
+        // 3. Only explicitly allowed Tetris shapes
         for (let r = startRow; r <= endRow; r++) {
           for (let c = startCol; c <= endCol; c++) {
             const anchor = state.blocks.get(keyOf(r, c));
@@ -774,32 +801,20 @@
       }
 
       // =========================================================================
-      // 5. SCHIP, SCHIETEN OP ALLE RIJEN (INCL. ONDERSTE RIJ 7) & SPELVERLOOP
+      // 5. SHIP, SHOOTING AT ALL ROWS (INCL. BOTTOM ROW 7) & GAMEPLAY
       // =========================================================================
       function moveShip(deltaRow) {
         if (state.mode !== 'playing') return;
-        const maxTopRow = ROWS - SHIP_HEIGHT; // 0..6 (bij 6 beslaat het schip rijen 6 en 7)
+        const maxTopRow = ROWS - SHIP_HEIGHT; // 0..6 (at 6 the ship occupies rows 6 and 7)
         state.shipRow = Math.max(0, Math.min(maxTopRow, state.shipRow + deltaRow));
       }
 
-      // Bepaalt op welke rij het projectiel wordt afgevuurd:
-      // Als het schip op de onderste positie staat (rij 6/7), kan de speler gericht op rij 7 (onderste rij) schieten
+      // Returns the exact row (0..7) of the active cannon:
+      // - TOP cannon = top row of the ship (0..6)
+      // - BOTTOM cannon = bottom row of the ship (1..7, so row 7 is fully reachable)
       function getAimRowForShot() {
-        const rounded = Math.round(state.shipFloatRow);
-        if (rounded >= ROWS - SHIP_HEIGHT) {
-          // Als de onderste rij (rij 7) direct vooruit blokken heeft, mik op rij 7; anders op bovenste schiprij
-          const searchStart = Math.floor(state.scrollCols + 1.6);
-          const searchEnd = Math.ceil(state.scrollCols + boardCols) + 2;
-          let hasBottomBlock = false;
-          for (let c = searchStart; c <= searchEnd; c++) {
-            if (state.blocks.has(keyOf(ROWS - 1, c))) {
-              hasBottomBlock = true;
-              break;
-            }
-          }
-          return hasBottomBlock ? ROWS - 1 : rounded;
-        }
-        return state.shipFloatRow;
+        const base = state.shipFloatRow + (isTopCannon() ? 0 : (SHIP_HEIGHT - 1));
+        return Math.min(ROWS - 1, Math.max(0, base));
       }
 
       function fireBall() {
@@ -828,6 +843,7 @@
         state.combosCleared = 0;
         state.shipRow = 3;
         state.shipFloatRow = 3;
+        state.activeCannon = 'TOP';
         state.currentColor = randomShotType();
         state.nextColor = randomShotType();
         state.fireCooldown = 0;
@@ -841,6 +857,7 @@
         levelVal.textContent = '1';
         scoreVal.textContent = '0';
         distVal.textContent = '0M';
+        syncCannonUI();
         syncNextColorUI();
         ensureMountainGenerated();
       }
@@ -859,7 +876,7 @@
         if (state.mode === 'playing') {
           state.mode = 'paused';
           overlayTitle.textContent = 'GAME PAUSED';
-          overlayDesc.textContent = 'ATARI PAUSE STAND. DRUK OP DOORGAAN OM VERDER TE VLIEGEN.';
+          overlayDesc.textContent = 'ATARI PAUSE MODE. PRESS RESUME TO KEEP FLYING.';
           gameOverStats.classList.add('hidden');
           gameOverStats.classList.remove('grid');
           resumeBtn.classList.remove('hidden');
@@ -880,7 +897,7 @@
         state.mode = 'gameover';
         sound.crash();
         overlayTitle.textContent = 'SHIP DESTROYED';
-        overlayDesc.textContent = 'JE RUIMTESCHIP HEEFT EEN BLOK GERAAKT. SCHIET EEN DOORGANG VRIJ EN CHECK JE VOLGENDE KLEUR!';
+        overlayDesc.textContent = 'YOUR SPACESHIP HIT A BLOCK. BLAST A PATH CLEAR AND CHECK YOUR NEXT COLOR!';
         finalScore.textContent = String(state.score);
         finalDist.textContent = `${state.distanceMeters}M`;
         finalCombos.textContent = String(state.combosCleared);
@@ -1037,13 +1054,13 @@
 
         ctx.save();
 
-        // Atari gepixelde uitlaatvlam
+        // Atari pixelated exhaust flame
         const flameCols = Math.max(2, Math.round((0.35 + 0.16 * Math.sin(t * 2.5)) * (cellSize / pixelUnit / 2)));
         const flameW = flameCols * pixelUnit;
         fillPixelRect(sx - flameW, sy + sh * 0.36, flameW, sh * 0.28, '#ffd13b');
         fillPixelRect(sx - flameW * 0.6, sy + sh * 0.42, flameW * 0.6, sh * 0.16, '#ff2e54');
 
-        // Gepixelde romp van het 2-blokken hoge schip
+        // Pixelated hull of the 2-block high ship
         fillPixelRect(sx + sw * 0.1, sy + sh * 0.14, sw * 0.48, sh * 0.72, '#cbd5e1');
         fillPixelRect(sx + sw * 0.58, sy + sh * 0.24, sw * 0.22, sh * 0.52, '#e2e8f0');
         fillPixelRect(sx + sw * 0.8, sy + sh * 0.36, sw * 0.18, sh * 0.28, '#ffffff');
@@ -1052,7 +1069,7 @@
         fillPixelRect(sx + sw * 0.1, sy + sh * 0.86 - pixelUnit, sw * 0.48, pixelUnit, '#475569');
         fillPixelRect(sx + sw * 0.04, sy + sh * 0.18, sw * 0.08, sh * 0.64, '#38f2ff');
 
-        // Kleurkamer in het midden
+        // Color chamber in the center
         if (state.currentColor === 'BOMB') {
           drawDetailedBomb(sx + sw * 0.52, sy + sh * 0.5, Math.min(sw, sh) * 0.22, t);
         } else {
@@ -1060,11 +1077,26 @@
           fillPixelRect(sx + sw * 0.45, sy + sh * 0.41, sw * 0.08, sh * 0.08, '#ffffff');
         }
 
+        // Clearly display top cannon (A) and bottom cannon (E) on the ship
+        const topActive = isTopCannon();
+        const topGunY = sy + sh * 0.06;
+        const botGunY = sy + sh * 0.78;
+        const gunH = sh * 0.16;
+
+        fillPixelRect(sx + sw * 0.62, topGunY, sw * 0.36, gunH, topActive ? '#38f2ff' : '#475569');
+        fillPixelRect(sx + sw * 0.62, botGunY, sw * 0.36, gunH, !topActive ? '#ffd13b' : '#475569');
+
+        // Active sight marker for the selected cannon
+        const markerY = topActive ? topGunY + gunH * 0.5 : botGunY + gunH * 0.5;
+        const markerColor = topActive ? '#38f2ff' : '#ffd13b';
+        fillPixelRect(sx + sw * 1.04, markerY - pixelUnit, pixelUnit * 2, pixelUnit * 2, markerColor);
+
         ctx.restore();
       }
 
+      // Draws a pixelated Atari block for the mountain
       function drawBlock(row, screenCol, blockObj) {
-        const appearScale = blockObj.appear > 0 ? Math.max(0.84, 1 - blockObj.appear * 0.75) : 1;
+        const appearScale = blockObj.appear > 0 ? Math.max(0.82, 1 - blockObj.appear * 0.8) : 1;
         const sizeMod = cellSize * appearScale;
         const centerOffset = (cellSize - sizeMod) * 0.5;
         const x = boardX + screenCol * cellSize + centerOffset;
@@ -1080,7 +1112,6 @@
           ctx.globalAlpha = Math.min(1, 1 - blockObj.appear * 2.5);
         }
 
-        // Strakke Atari 2600 blokken met bevelrand
         fillPixelRect(x + pad, y + pad, w, h, pal.hex);
         fillPixelRect(x + pad, y + pad, w, Math.max(pixelUnit, h * 0.18), pal.light);
         fillPixelRect(x + pad, y + pad, Math.max(pixelUnit, w * 0.16), h, pal.light);
@@ -1093,7 +1124,7 @@
         }
 
         if (blockObj.flash > 0) {
-          const alpha = Math.min(0.8, blockObj.flash * 1.8);
+          const alpha = Math.min(0.75, blockObj.flash * 1.8);
           fillPixelRect(x + pad, y + pad, w, h, `rgba(255, 255, 255, ${alpha})`);
         }
         ctx.restore();
@@ -1105,7 +1136,7 @@
         const scrollShiftY = ((nowSec * 12) % gridStep);
 
         ctx.save();
-        // Ruimte-grid lijnen
+        // Space grid lines
         ctx.strokeStyle = 'rgba(107, 114, 255, 0.15)';
         ctx.lineWidth = 1;
 
@@ -1125,7 +1156,7 @@
           ctx.stroke();
         }
 
-        // Knipperende Atari-sterren in de ruimte
+        // Twinkling Atari stars in space
         for (const st of state.stars) {
           const sx = (((st.nx * viewW) - nowSec * st.speed) % viewW + viewW) % viewW;
           const sy = st.ny * viewH;
@@ -1141,17 +1172,17 @@
         const nowSec = performance.now() * 0.001;
         ctx.clearRect(0, 0, viewW, viewH);
 
-        // Ruimte-achtige grid op de achtergrond
+        // Space-like grid in the background
         drawSpaceGridBackground(nowSec);
 
-        // Speelveld (8 rijen hoog, rij 7 helemaal onderaan)
+        // Playfield (8 rows high, row 7 at the very bottom)
         const totalW = cellSize * boardCols;
         const totalH = cellSize * ROWS;
 
         ctx.save();
         fillPixelRect(boardX, boardY, totalW, totalH, 'rgba(3, 6, 20, 0.82)');
 
-        // Strak speelveld-raster
+        // Crisp playfield grid
         ctx.strokeStyle = 'rgba(125, 140, 255, 0.2)';
         ctx.lineWidth = 1;
         for (let r = 0; r <= ROWS; r++) {
@@ -1169,13 +1200,13 @@
           ctx.stroke();
         }
 
-        // Dubbele Atari rand om het speelveld
+        // Double Atari border around the playfield
         ctx.strokeStyle = '#6b72ff';
         ctx.lineWidth = 2;
         ctx.strokeRect(boardX, boardY, totalW, totalH);
         ctx.restore();
 
-        // Teken zichtbare bergblokken (inclusief onderste rij 7)
+        // Draw visible mountain blocks (including bottom row 7)
         const minVisibleCol = Math.floor(state.scrollCols) - 1;
         const maxVisibleCol = Math.ceil(state.scrollCols + boardCols) + 1;
 
@@ -1189,10 +1220,10 @@
           }
         }
 
-        // Teken ghostblocks op het doelwit
+        // Draw ghost blocks on the target
         drawGhostBlocks();
 
-        // Teken projectielen en spoor
+        // Draw projectiles and trail
         for (const p of state.projectiles) {
           if (p.trail && p.trail.length > 0) {
             for (let tIdx = 0; tIdx < p.trail.length; tIdx++) {
@@ -1227,10 +1258,10 @@
           }
         }
 
-        // Teken schip
+        // Draw ship
         drawShip();
 
-        // Teken deeltjes
+        // Draw particles
         for (const pt of state.particles) {
           const alpha = Math.max(0, pt.life / pt.maxLife);
           const pSize = pt.size || Math.max(pixelUnit, Math.round(cellSize * 0.12));
@@ -1242,7 +1273,7 @@
       }
 
       // =========================================================================
-      // 7. UPDATE LOOP (ELKE 100M EEN LEVEL OMHOOG)
+      // 7. UPDATE LOOP (LEVEL UP EVERY 100M)
       // =========================================================================
       function update(dt) {
         if (state.comboTimer > 0) {
@@ -1297,7 +1328,7 @@
           state.smoothGhostCol = null;
         }
 
-        // Pas elke 100 meter naar het volgende level gaan
+        // Advance to the next level every 100 meters
         const currentLevel = Math.floor(state.distanceMeters / 100) + 1;
         if (currentLevel > state.level) {
           state.level = currentLevel;
@@ -1320,7 +1351,7 @@
 
         ensureMountainGenerated();
 
-        // Projectielen bewegen en raken ook de onderste rij (rij 7)
+        // Projectiles move and also hit the bottom row (row 7)
         const projSpeedColsPerSec = 15;
         for (let i = state.projectiles.length - 1; i >= 0; i--) {
           const p = state.projectiles[i];
@@ -1371,7 +1402,7 @@
           }
         }
 
-        // Botsingscheck voor het 2-blokken hoge ruimteschip
+        // Collision check for the 2-block high spaceship
         const shipLeftWorldCol = state.scrollCols + 0.8;
         const shipRightWorldCol = state.scrollCols + 1.62;
         const startCheckCol = Math.floor(shipLeftWorldCol);
@@ -1400,7 +1431,7 @@
       }
 
       // =========================================================================
-      // 8. BESTURING
+      // 8. CONTROLS
       // =========================================================================
       window.addEventListener('keydown', (e) => {
         if (['ArrowUp', 'ArrowDown', 'Space', ' '].includes(e.key)) {
@@ -1412,6 +1443,10 @@
           moveShip(-1);
         } else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
           moveShip(1);
+        } else if (e.key === 'a' || e.key === 'A') {
+          selectCannon('TOP');
+        } else if (e.key === 'e' || e.key === 'E') {
+          selectCannon('BOTTOM');
         } else if (e.key === ' ' || e.key === 'Enter') {
           if (state.mode === 'menu' || state.mode === 'gameover') {
             startGame();
@@ -1435,6 +1470,8 @@
 
       bindPressButton(upBtn, () => moveShip(-1));
       bindPressButton(downBtn, () => moveShip(1));
+      bindPressButton(topCannonBtn, () => selectCannon('TOP'));
+      bindPressButton(botCannonBtn, () => selectCannon('BOTTOM'));
       bindPressButton(fireBtn, () => fireBall());
 
       let touchStartY = null;
@@ -1479,7 +1516,8 @@
         if (sound.enabled) sound.ensureCtx();
       });
 
-      // Start initial
+      // Initial start
+      syncCannonUI();
       syncNextColorUI();
       ensureMountainGenerated();
       resizeCanvas();
