@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>4SPACE</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Retro Arcade Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <!-- Tone.js voor retro Atari geluidseffecten -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <style>
+        body {
+            font-family: 'Press Start 2P', monospace;
+            background-color: #050508;
+            color: #e0ffe0;
+            touch-action: manipulation;
+            overflow: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        /* CRT Scanline effect voor het echte Atari-gevoel */
+        .crt::before {
+            content: " ";
+            display: block;
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), 
+                        linear-gradient(90deg, rgba(255, 0, 0, 0.04), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.04));
+            z-index: 50;
+            background-size: 100% 3px, 3px 100%;
+            pointer-events: none;
+        }
+
+        /* Neon glow styling */
+        .neon-border {
+            border: 3px solid #39ff14;
+            box-shadow: 0 0 12px rgba(57, 255, 20, 0.6), inset 0 0 10px rgba(57, 255, 20, 0.2);
+        }
+
+        .neon-text {
+            text-shadow: 0 0 8px rgba(57, 255, 20, 0.8);
+        }
+
+        .board-wrapper {
+            transform-origin: center center;
+        }
+
+        /* Retro arcade knoppen */
+        .arcade-btn {
+            background: linear-gradient(180deg, #2b2b3d 0%, #161622 100%);
+            border: 2px solid #555577;
+            box-shadow: 0 4px 0 #0a0a10, 0 0 8px rgba(0, 255, 255, 0.2);
+            transition: all 0.08s ease;
+        }
+
+        .arcade-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #0a0a10;
+            border-color: #39ff14;
+            color: #39ff14;
+        }
+
+        .arcade-btn-primary {
+            background: linear-gradient(180deg, #ff007f 0%, #99004c 100%);
+            border: 2px solid #ff66b2;
+            box-shadow: 0 4px 0 #4d0026, 0 0 12px rgba(255, 0, 127, 0.6);
+        }
+
+        .arcade-btn-primary:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #4d0026;
+        }
+
+        canvas {
+            display: block;
+            image-rendering: pixelated;
+        }
+    </style>
+</head>
+<body class="crt flex flex-col items-center justify-between min-h-screen w-full p-2 sm:p-4">
+
+    <!-- Bovenste HUD (Score, Level, UFO's) -->
+    <header class="w-full max-w-md flex justify-between items-center bg-gray-900/90 neon-border rounded-lg px-3 py-2 mb-2 z-10">
+        <div class="flex flex-col">
+            <span class="text-[8px] sm:text-[10px] text-cyan-400">SCORE</span>
+            <span id="scoreDisplay" class="text-xs sm:text-sm text-white neon-text">0</span>
+        </div>
+        <div class="flex flex-col items-center">
+            <span class="text-[8px] sm:text-[10px] text-yellow-400">LEVEL</span>
+            <span id="levelDisplay" class="text-xs sm:text-sm text-white">1</span>
+        </div>
+        <div class="flex flex-col items-end">
+            <span class="text-[8px] sm:text-[10px] text-pink-400">UFO'S</span>
+            <span id="ufoDisplay" class="text-xs sm:text-sm text-white">0</span>
+        </div>
+    </header>
+
+    <!-- Status melding / Rotatie waarschuwing -->
+    <div id="statusBanner" class="h-5 text-[9px] sm:text-[10px] text-yellow-300 tracking-wider text-center z-10 flex items-center justify-center">
+        VANG OF VERPLETTER DE UFO'S!
+    </div>
+
+    <!-- Het 12x12 Speelveld -->
+    <main class="relative flex items-center justify-center flex-1 w-full max-w-md my-1">
+        <div id="boardWrapper" class="board-wrapper neon-border rounded-md bg-black/95 p-1 relative">
+            <canvas id="gameCanvas"></canvas>
+
+            <!-- Start / Game Over Overlay (Geen alert()) -->
+            <div id="overlay" class="absolute inset-0 bg-black/85 flex flex-col items-center justify-center p-4 text-center z-20 rounded">
+                <h1 id="overlayTitle" class="text-xl sm:text-2xl text-green-400 neon-text mb-3">4SPACE</h1>
+                <p id="overlayDesc" class="text-[8px] sm:text-[9px] text-cyan-200 leading-relaxed mb-5 max-w-[260px]">
+                    START MET EEN 12x12 VELD.<br><br>
+                    VANG OF VERPLETTER DE UFO'S MET BLOKKEN VOORDAT ZE DE BOVENKANT BEREIKEN!<br><br>
+                    HET VELD KAN ONVERWACHT 90° DRAAIEN EN GROEIT DAN MET 1 KOLOM!
+                </p>
+                <div id="finalScoreBox" class="hidden mb-4 text-yellow-400 text-xs">
+                    SCORE: <span id="finalScoreVal">0</span>
+                </div>
+                <button id="startBtn" class="arcade-btn-primary text-white text-xs sm:text-sm px-6 py-3 rounded-lg cursor-pointer">
+                    START GAME
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- Besturingsknoppen voor Telefoon & Muis -->
+    <footer class="w-full max-w-md z-10 mt-1 pb-2">
+        <div class="grid grid-cols-4 gap-2 sm:gap-3">
+            <button id="btnLeft" class="arcade-btn rounded-xl py-4 text-cyan-300 text-sm sm:text-base flex items-center justify-center cursor-pointer" aria-label="Links">
+                ◀
+            </button>
+            <button id="btnRotate" class="arcade-btn rounded-xl py-4 text-yellow-300 text-sm sm:text-base flex items-center justify-center cursor-pointer" aria-label="Draai">
+                ↻
+            </button>
+            <button id="btnDown" class="arcade-btn rounded-xl py-4 text-green-300 text-sm sm:text-base flex items-center justify-center cursor-pointer" aria-label="Omlaag">
+                ▼
+            </button>
+            <button id="btnRight" class="arcade-btn rounded-xl py-4 text-cyan-300 text-sm sm:text-base flex items-center justify-center cursor-pointer" aria-label="Rechts">
+                ▶
+            </button>
+        </div>
+        <div class="text-center mt-2 text-[7px] sm:text-[8px] text-gray-500">
+            TOETSENBORD: PIJLTJES + SPATIE (HARD DROP)
+        </div>
+    </footer>
+
+    <script>
+        /**
+         * 4SPACE - Atari Arcade Tetris met UFO's, bordrotatie en een groeiend veld
+         */
+
+        const START_SIZE = 12;
+        let gridW = START_SIZE;
+        let gridH = START_SIZE;
+        let newColumn = false; // Licht de nieuwe kolom op vlak voor de draai
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const boardWrapper = document.getElementById('boardWrapper');
+
+        // UI Elementen
+        const scoreDisplay = document.getElementById('scoreDisplay');
+        const levelDisplay = document.getElementById('levelDisplay');
+        const ufoDisplay = document.getElementById('ufoDisplay');
+        const statusBanner = document.getElementById('statusBanner');
+        const overlay = document.getElementById('overlay');
+        const overlayTitle = document.getElementById('overlayTitle');
+        const overlayDesc = document.getElementById('overlayDesc');
+        const finalScoreBox = document.getElementById('finalScoreBox');
+        const finalScoreVal = document.getElementById('finalScoreVal');
+        const startBtn = document.getElementById('startBtn');
+
+        // Kleurenpalet (Atari Neon)
+        const COLORS = [
+            null,
+            '#00f0f0', // I - Cyaan
+            '#f0f000', // O - Geel
+            '#a000f0', // T - Paars
+            '#00f000', // S - Groen
+            '#f00000', // Z - Rood
+            '#0066ff', // J - Blauw
+            '#ff8800', // L - Oranje
+            '#ff00ff'  // UFO - Magenta (in het bord opgeslagen als 8)
+        ];
+
+        // Tetromino vormen
+        const SHAPES = [
+            null,
+            [[0,0,0,0], [1,1,1,1], [0,0,0,0], [0,0,0,0]], // I
+            [[2,2], [2,2]],                               // O
+            [[0,3,0], [3,3,3], [0,0,0]],                  // T
+            [[0,4,4], [4,4,0], [0,0,0]],                  // S
+            [[5,5,0], [0,5,5], [0,0,0]],                  // Z
+            [[6,0,0], [6,6,6], [0,0,0]],                  // J
+            [[0,0,7], [7,7,7], [0,0,0]]                   // L
+        ];
+
+        // Audio Synthesizer (Tone.js)
+        let synth = null;
+        function initAudio() {
+            if (!synth && typeof Tone !== 'undefined') {
+                try {
+                    synth = new Tone.PolySynth(Tone.Synth, {
+                        oscillator: { type: "square" },
+                        envelope: { attack: 0.01, decay: 0.1, sustain: 0.05, release: 0.1 }
+                    }).toDestination();
+                    synth.volume.value = -12;
+                } catch (e) {
+                    console.warn("Audio niet beschikbaar:", e);
+                }
+            }
+        }
+
+        function playSound(freq, duration = "16n") {
+            try {
+                if (synth && Tone.context.state === 'running') {
+                    synth.triggerAttackRelease(freq, duration);
+                }
+            } catch (e) {}
+        }
+
+        // Game State
+        let grid = createGrid();
+        let ufos = []; // Actieve bewegende UFO's: { x, y, trapped: boolean }
+        let currentPiece = null;
+        let score = 0;
+        let level = 1;
+        let linesCleared = 0;
+        let isGameOver = false;
+        let isRunning = false;
+        let isRotating = false;
+
+        // UFO Spawn & Rotatie Timer
+        let ufosToSpawnInLevel = 0;
+        let rotationCounter = 0;
+        let rotationInterval = 45000; // Wordt steeds willekeurig 30-60 seconden
+
+        // Timers
+        let dropCounter = 0;
+        let dropInterval = 750;
+        let ufoMoveCounter = 0;
+        let ufoMoveInterval = 1400;
+        let ufoSpawnCounter = 0;
+        let ufoSpawnInterval = 3200;
+        let lastTime = 0;
+        let animFrameId = null;
+
+        // Canvas afmetingen dynamisch aanpassen
+        let cellSize = 24;
+        function resizeCanvas() {
+            const maxW = Math.min(window.innerWidth - 36, 380);
+            const maxH = window.innerHeight - 230;
+            const size = Math.max(200, Math.min(maxW, maxH));
+            // Grootste zijde bepaalt de celgrootte, zodat die gelijk blijft tijdens het draaien
+            cellSize = Math.floor(size / Math.max(gridW, gridH));
+            canvas.width = cellSize * gridW;
+            canvas.height = cellSize * gridH;
+            if (isRunning || !isGameOver) {
+                draw();
+            }
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        // Leeg startveld maken
+        function createGrid() {
+            return Array.from({ length: gridH }, () => Array(gridW).fill(0));
+        }
+
+        // Random getal tussen min en max (inclusief)
+        function randomInt(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        // Hoe hoger het level, hoe korter de wachttijd tot de volgende draai
+        function randomRotationInterval() {
+            const min = Math.max(10000, 30000 - (level - 1) * 3000);
+            const max = Math.max(20000, 60000 - (level - 1) * 5000);
+            return randomInt(min, max);
+        }
+
+        // Nieuw stuk spawnen vanaf de huidige bovenkant
+        function spawnPiece() {
+            const type = randomInt(1, 7);
+            const matrix = SHAPES[type].map(row => [...row]);
+            const center = Math.floor((gridW - matrix[0].length) / 2);
+            currentPiece = { matrix: matrix, x: center, y: 0, type: type };
+
+            // Zoek bovenaan een vrije plek: eerst in het midden, dan steeds verder opzij,
+            // en zo nodig met het blok een kwartslag gedraaid
+            let shape = matrix;
+            for (let turn = 0; turn < 4; turn++) {
+                const y = -shape.findIndex(row => row.some(v => v !== 0));
+                for (let step = 0; step <= gridW; step++) {
+                    for (const x of [center - step, center + step]) {
+                        if (!collides(shape, x, y)) {
+                            currentPiece = { matrix: shape, x: x, y: y, type: type };
+                            return;
+                        }
+                    }
+                }
+                shape = rotateMatrixCW(shape);
+            }
+
+            // Nergens bovenaan plek = Game Over
+            triggerGameOver("GEEN PLEK MEER VOOR EEN NIEUW BLOK!");
+        }
+
+        // Botsingsdetectie
+        function collides(matrix, offsetX, offsetY) {
+            for (let y = 0; y < matrix.length; y++) {
+                for (let x = 0; x < matrix[y].length; x++) {
+                    if (matrix[y][x] !== 0) {
+                        const newX = x + offsetX;
+                        const newY = y + offsetY;
+                        if (newX < 0 || newX >= gridW || newY >= gridH) {
+                            return true;
+                        }
+                        if (newY >= 0 && grid[newY][newX] !== 0) {
+                            return true;
+                        }
+                    }
+                }
+            }
+            return false;
+        }
+
+        // Matrix 90 graden met de klok mee draaien
+        function rotateMatrixCW(matrix) {
+            const rows = matrix.length;
+            const cols = matrix[0].length;
+            const rotated = Array.from({ length: cols }, () => Array(rows).fill(0));
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    rotated[c][rows - 1 - r] = matrix[r][c];
+                }
+            }
+            return rotated;
+        }
+
+        // Actief stuk draaien
+        function rotatePiece() {
+            if (!isRunning || isRotating || !currentPiece) return;
+            const rotated = rotateMatrixCW(currentPiece.matrix);
+            // Simpele wall-kick proberen
+            const kicks = [0, -1, 1, -2, 2];
+            for (const kick of kicks) {
+                if (!collides(rotated, currentPiece.x + kick, currentPiece.y)) {
+                    currentPiece.matrix = rotated;
+                    currentPiece.x += kick;
+                    playSound("C5", "32n");
+                    draw();
+                    return;
+                }
+            }
+        }
+
+        // Stuk vastzetten in het grid
+        function lockPiece() {
+            for (let y = 0; y < currentPiece.matrix.length; y++) {
+                for (let x = 0; x < currentPiece.matrix[y].length; x++) {
+                    if (currentPiece.matrix[y][x] !== 0) {
+                        const gy = currentPiece.y + y;
+                        const gx = currentPiece.x + x;
+                        if (gy >= 0 && gy < gridH && gx >= 0 && gx < gridW) {
+                            grid[gy][gx] = currentPiece.matrix[y][x];
+                        }
+                    }
+                }
+            }
+            playSound("G3", "16n");
+            checkLines();
+            checkUfosTrapped();
+            spawnPiece();
+        }
+
+        // Check of het vallende blok een actieve UFO raakt en kapotmaakt
+        function checkUfoCrush() {
+            if (!currentPiece || ufos.length === 0) return;
+            for (let i = ufos.length - 1; i >= 0; i--) {
+                const ufo = ufos[i];
+                if (ufo.trapped) continue;
+                let hit = false;
+                for (let y = 0; y < currentPiece.matrix.length; y++) {
+                    for (let x = 0; x < currentPiece.matrix[y].length; x++) {
+                        if (currentPiece.matrix[y][x] !== 0) {
+                            if (currentPiece.x + x === ufo.x && currentPiece.y + y === ufo.y) {
+                                hit = true;
+                                break;
+                            }
+                        }
+                    }
+                    if (hit) break;
+                }
+                if (hit) {
+                    ufos.splice(i, 1);
+                    const bonus = 100 * level;
+                    score += bonus;
+                    playSound("G5", "8n");
+                    showTempMessage(`UFO KAPOT! +${bonus}`);
+                    updateHUD();
+                }
+            }
+        }
+
+        // Volle rijen controleren en verwijderen
+        function checkLines() {
+            let cleared = 0;
+            for (let y = gridH - 1; y >= 0; y--) {
+                if (grid[y].every(cell => cell !== 0)) {
+                    grid.splice(y, 1);
+                    grid.unshift(Array(gridW).fill(0));
+                    cleared++;
+                    y++; // Zelfde rij-index opnieuw controleren
+                }
+            }
+            if (cleared > 0) {
+                score += cleared * 100 * level;
+                linesCleared += cleared;
+                playSound("E5", "8n");
+                const newLevel = Math.floor(linesCleared / 4) + 1;
+                if (newLevel > level) {
+                    startNextLevel(newLevel);
+                } else {
+                    updateHUD();
+                }
+            }
+        }
+
+        // Naar het volgende level gaan
+        function startNextLevel(newLevel) {
+            level = newLevel;
+            playSound("A5", "4n");
+
+            // Alle oude gevangen UFO's verdwijnen -> 200 * level punten per stuk!
+            let trappedCount = 0;
+            for (let y = 0; y < gridH; y++) {
+                for (let x = 0; x < gridW; x++) {
+                    if (grid[y][x] === 8) {
+                        grid[y][x] = 0;
+                        trappedCount++;
+                    }
+                }
+            }
+            // Ook uit ufos array verwijderen als ze trapped waren
+            ufos = ufos.filter(u => !u.trapped);
+
+            if (trappedCount > 0) {
+                const bonus = trappedCount * 200 * level;
+                score += bonus;
+                showTempMessage(`LEVEL ${level}! +${bonus} UFO BONUS`);
+            } else {
+                showTempMessage(`LEVEL ${level}!`);
+            }
+
+            // Snelheid iets verhogen
+            dropInterval = Math.max(220, 750 - (level - 1) * 55);
+            ufoMoveInterval = Math.max(600, 1400 - (level - 1) * 80);
+
+            // Aantal UFO's dat dit level komt: [1 * (level - 1)]
+            ufosToSpawnInLevel = 1 * (level - 1);
+            ufoSpawnCounter = 0;
+            updateHUD();
+        }
+
+        // Tijdelijke banner melding
+        let msgTimeout = null;
+        function showTempMessage(text) {
+            statusBanner.innerHTML = `<span class="text-green-400 neon-text">${text}</span>`;
+            clearTimeout(msgTimeout);
+            msgTimeout = setTimeout(() => {
+                updateHUD();
+            }, 2200);
+        }
+
+        // Een nieuwe 1x1 UFO van beneden laten komen
+        function spawnUfo() {
+            if (ufosToSpawnInLevel <= 0) return;
+
+            // Zoek een vrije kolom onderaan
+            const freeCols = [];
+            for (let x = 0; x < gridW; x++) {
+                if (grid[gridH - 1][x] === 0 && !ufos.some(u => u.x === x && u.y === gridH - 1)) {
+                    freeCols.push(x);
+                }
+            }
+            if (freeCols.length === 0) return;
+
+            const col = freeCols[randomInt(0, freeCols.length - 1)];
+            ufos.push({ x: col, y: gridH - 1, trapped: false });
+            ufosToSpawnInLevel--;
+            playSound("F4", "16n");
+            updateHUD();
+        }
+
+        // Check of een UFO gevangen zit (kan niet meer naar boven of opzij)
+        function isCellBlockedForUfo(x, y) {
+            if (x < 0 || x >= gridW || y < 0 || y >= gridH) return true;
+            if (grid[y][x] !== 0) return true;
+            if (currentPiece) {
+                for (let py = 0; py < currentPiece.matrix.length; py++) {
+                    for (let px = 0; px < currentPiece.matrix[py].length; px++) {
+                        if (currentPiece.matrix[py][px] !== 0) {
+                            if (currentPiece.x + px === x && currentPiece.y + py === y) return true;
+                        }
+                    }
+                }
+            }
+            return false;
+        }
+
+        function checkUfosTrapped() {
+            for (const ufo of ufos) {
+                if (ufo.trapped) continue;
+                const upBlocked = isCellBlockedForUfo(ufo.x, ufo.y - 1);
+                const leftBlocked = isCellBlockedForUfo(ufo.x - 1, ufo.y);
+                const rightBlocked = isCellBlockedForUfo(ufo.x + 1, ufo.y);
+                if (upBlocked && leftBlocked && rightBlocked) {
+                    ufo.trapped = true;
+                    grid[ufo.y][ufo.x] = 8; // Vastzetten als gevangen UFO
+                    playSound("C6", "8n");
+                    showTempMessage("UFO GEVANGEN!");
+                }
+            }
+            // Verwijder trapped ufos uit actieve lijst (staan nu in grid als 8)
+            ufos = ufos.filter(u => !u.trapped);
+            updateHUD();
+        }
+
+        // Beweeg alle actieve UFO's omhoog
+        function moveUfos() {
+            for (const ufo of ufos) {
+                if (ufo.trapped) continue;
+
+                // Probeer eerst recht omhoog
+                if (!isCellBlockedForUfo(ufo.x, ufo.y - 1)) {
+                    ufo.y--;
+                } else {
+                    // Anders probeer links of rechts om obstakel heen te gaan
+                    const dir = Math.random() < 0.5 ? -1 : 1;
+                    if (!isCellBlockedForUfo(ufo.x + dir, ufo.y)) {
+                        ufo.x += dir;
+                    } else if (!isCellBlockedForUfo(ufo.x - dir, ufo.y)) {
+                        ufo.x -= dir;
+                    } else {
+                        // Gevangen!
+                        ufo.trapped = true;
+                        grid[ufo.y][ufo.x] = 8;
+                        playSound("C6", "8n");
+                    }
+                }
+
+                // Als een niet-gevangen UFO de bovenkant bereikt -> VERLOREN!
+                if (!ufo.trapped && ufo.y <= 0) {
+                    triggerGameOver("EEN UFO HEEFT DE BOVENKANT BEREIKT!");
+                    return;
+                }
+            }
+            ufos = ufos.filter(u => !u.trapped);
+            updateHUD();
+        }
+
+        // Lege kolom links toevoegen (links wordt na de draai de bovenkant)
+        function addColumnLeft() {
+            grid.forEach(row => row.unshift(0));
+            gridW++;
+            for (const ufo of ufos) ufo.x++;
+            if (currentPiece) currentPiece.x++;
+        }
+
+        // Eerst een kolom erbij, daarna altijd een kwartslag met de klok mee
+        function triggerBoardRotation() {
+            if (isRotating || !isRunning) return;
+            isRotating = true;
+
+            addColumnLeft();
+            newColumn = true;
+            resizeCanvas();
+            playSound("D5", "4n");
+            showTempMessage("NIEUWE KOLOM! BORD DRAAIT 90°!");
+
+            // Kolom even laten zien, dan draaien
+            setTimeout(() => {
+                const spin = boardWrapper.animate(
+                    [{ transform: 'rotate(0deg)' }, { transform: 'rotate(90deg)' }],
+                    { duration: 650, easing: 'ease-in-out', fill: 'forwards' }
+                );
+                spin.onfinish = () => {
+                    const oldH = gridH;
+                    grid = rotateMatrixCW(grid);
+                    [gridW, gridH] = [gridH, gridW];
+
+                    for (const ufo of ufos) {
+                        const oldX = ufo.x;
+                        ufo.x = oldH - 1 - ufo.y;
+                        ufo.y = oldX;
+                    }
+
+                    newColumn = false;
+                    currentPiece = null;
+                    resizeCanvas();
+                    spin.cancel(); // Direct terug zonder zichtbare beweging
+                    isRotating = false;
+                    spawnPiece();
+                    draw();
+                };
+            }, 500);
+        }
+
+        // Stuk omlaag bewegen
+        function moveDown() {
+            if (!isRunning || isRotating || !currentPiece) return;
+            if (!collides(currentPiece.matrix, currentPiece.x, currentPiece.y + 1)) {
+                currentPiece.y++;
+                checkUfoCrush();
+            } else {
+                lockPiece();
+            }
+            dropCounter = 0;
+            draw();
+        }
+
+        // Stuk naar links / rechts
+        function moveHorizontal(dir) {
+            if (!isRunning || isRotating || !currentPiece) return;
+            if (!collides(currentPiece.matrix, currentPiece.x + dir, currentPiece.y)) {
+                currentPiece.x += dir;
+                checkUfoCrush();
+                playSound("A3", "32n");
+                draw();
+            }
+        }
+
+        // Hard drop (spatie)
+        function hardDrop() {
+            if (!isRunning || isRotating || !currentPiece) return;
+            while (!collides(currentPiece.matrix, currentPiece.x, currentPiece.y + 1)) {
+                currentPiece.y++;
+                checkUfoCrush();
+                score += 1;
+            }
+            lockPiece();
+            updateHUD();
+            draw();
+        }
+
+        // Teken het speelveld
+        function draw() {
+            // Achtergrond
+            ctx.fillStyle = '#07070c';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Subtiel grid raster
+            ctx.strokeStyle = '#181828';
+            ctx.lineWidth = 1;
+            if (newColumn) {
+                ctx.fillStyle = 'rgba(57, 255, 20, 0.35)';
+                ctx.fillRect(0, 0, cellSize, canvas.height);
+            }
+            for (let i = 0; i <= Math.max(gridW, gridH); i++) {
+                ctx.beginPath();
+                ctx.moveTo(i * cellSize, 0);
+                ctx.lineTo(i * cellSize, canvas.height);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(0, i * cellSize);
+                ctx.lineTo(canvas.width, i * cellSize);
+                ctx.stroke();
+            }
+
+            // Vaste blokken & gevangen UFO's
+            if (grid && grid.length === gridH) {
+                for (let y = 0; y < gridH; y++) {
+                    for (let x = 0; x < gridW; x++) {
+                        const val = grid[y][x];
+                        if (val === 8) {
+                            drawUfo(x, y, true);
+                        } else if (val !== 0) {
+                            drawBlock(x, y, COLORS[val]);
+                        }
+                    }
+                }
+            }
+
+            // Actieve bewegende UFO's
+            for (const ufo of ufos) {
+                drawUfo(ufo.x, ufo.y, false);
+            }
+
+            // Ghostblock tekenen (laat zien waar het blok gaat landen)
+            if (currentPiece) {
+                let ghostY = currentPiece.y;
+                while (!collides(currentPiece.matrix, currentPiece.x, ghostY + 1)) {
+                    ghostY++;
+                }
+                if (ghostY > currentPiece.y) {
+                    const color = COLORS[currentPiece.type];
+                    for (let y = 0; y < currentPiece.matrix.length; y++) {
+                        for (let x = 0; x < currentPiece.matrix[y].length; x++) {
+                            if (currentPiece.matrix[y][x] !== 0) {
+                                const px = (currentPiece.x + x) * cellSize;
+                                const py = (ghostY + y) * cellSize;
+                                ctx.save();
+                                ctx.strokeStyle = color;
+                                ctx.globalAlpha = 0.55;
+                                ctx.lineWidth = 2;
+                                ctx.strokeRect(px + 2, py + 2, cellSize - 4, cellSize - 4);
+                                ctx.globalAlpha = 0.12;
+                                ctx.fillStyle = color;
+                                ctx.fillRect(px + 2, py + 2, cellSize - 4, cellSize - 4);
+                                ctx.restore();
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Actief vallend blok
+            if (currentPiece) {
+                for (let y = 0; y < currentPiece.matrix.length; y++) {
+                    for (let x = 0; x < currentPiece.matrix[y].length; x++) {
+                        const val = currentPiece.matrix[y][x];
+                        if (val !== 0) {
+                            drawBlock(currentPiece.x + x, currentPiece.y + y, COLORS[val]);
+                        }
+                    }
+                }
+            }
+        }
+
+        // Retro Atari blokje tekenen
+        function drawBlock(x, y, color) {
+            const px = x * cellSize;
+            const py = y * cellSize;
+            ctx.fillStyle = color;
+            ctx.fillRect(px + 1, py + 1, cellSize - 2, cellSize - 2);
+
+            // Highlight randje
+            ctx.fillStyle = 'rgba(255,255,255,0.35)';
+            ctx.fillRect(px + 2, py + 2, cellSize - 4, 3);
+            ctx.fillRect(px + 2, py + 2, 3, cellSize - 4);
+        }
+
+        // 1x1 UFO tekenen
+        function drawUfo(x, y, trapped) {
+            const cx = x * cellSize + cellSize / 2;
+            const cy = y * cellSize + cellSize / 2;
+            const r = cellSize * 0.38;
+
+            // Koepel
+            ctx.fillStyle = trapped ? '#777799' : '#00ffff';
+            ctx.beginPath();
+            ctx.arc(cx, cy - r * 0.25, r * 0.55, Math.PI, 0);
+            ctx.fill();
+
+            // Schotel
+            ctx.fillStyle = trapped ? '#993399' : '#ff00ff';
+            ctx.beginPath();
+            ctx.ellipse(cx, cy + r * 0.1, r, r * 0.42, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Knipperend lichtje
+            const blink = Math.floor(Date.now() / 200) % 2 === 0;
+            ctx.fillStyle = trapped ? '#ff0000' : (blink ? '#ffff00' : '#ffffff');
+            ctx.beginPath();
+            ctx.arc(cx, cy + r * 0.1, 2, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        function updateHUD() {
+            scoreDisplay.textContent = score;
+            levelDisplay.textContent = level;
+            const trappedInGrid = grid.flat().filter(v => v === 8).length;
+            ufoDisplay.textContent = `${ufos.length}/${trappedInGrid}`;
+            statusBanner.innerHTML = `VANG OF VERPLETTER DE UFO'S!`;
+        }
+
+        // Main Game Loop
+        function gameLoop(time = 0) {
+            if (!isRunning) return;
+            const deltaTime = time - lastTime;
+            lastTime = time;
+
+            if (!isRotating) {
+                dropCounter += deltaTime;
+                if (dropCounter >= dropInterval) {
+                    moveDown();
+                }
+
+                ufoMoveCounter += deltaTime;
+                if (ufoMoveCounter >= ufoMoveInterval) {
+                    moveUfos();
+                    ufoMoveCounter = 0;
+                }
+
+                ufoSpawnCounter += deltaTime;
+                if (ufoSpawnCounter >= ufoSpawnInterval) {
+                    spawnUfo();
+                    ufoSpawnCounter = 0;
+                }
+
+                // Bord draait na een willekeurige tijd (niet na game over)
+                rotationCounter += deltaTime;
+                if (isRunning && rotationCounter >= rotationInterval) {
+                    rotationCounter = 0;
+                    rotationInterval = randomRotationInterval();
+                    triggerBoardRotation();
+                }
+            }
+
+            draw();
+            animFrameId = requestAnimationFrame(gameLoop);
+        }
+
+        function triggerGameOver(reason) {
+            isRunning = false;
+            isGameOver = true;
+            cancelAnimationFrame(animFrameId);
+            playSound("C3", "2n");
+
+            overlayTitle.textContent = "GAME OVER";
+            overlayTitle.className = "text-xl sm:text-2xl text-red-500 neon-text mb-3";
+            overlayDesc.textContent = reason;
+            finalScoreVal.textContent = score;
+            finalScoreBox.classList.remove('hidden');
+            startBtn.textContent = "OPNIEUW";
+            overlay.classList.remove('hidden');
+        }
+
+        function startGame() {
+            initAudio();
+            if (typeof Tone !== 'undefined' && Tone.context.state !== 'running') {
+                Tone.start().catch(() => {});
+            }
+
+            gridW = START_SIZE;
+            gridH = START_SIZE;
+            newColumn = false;
+            grid = createGrid();
+            ufos = [];
+            score = 0;
+            level = 1;
+            linesCleared = 0;
+            isGameOver = false;
+            isRotating = false;
+            isRunning = true;
+
+            ufosToSpawnInLevel = 0; // Level 1: 1 * (1 - 1) = 0 UFO's
+            rotationCounter = 0;
+            rotationInterval = randomRotationInterval();
+
+            dropInterval = 750;
+            ufoMoveInterval = 1400;
+            dropCounter = 0;
+            ufoMoveCounter = 0;
+            ufoSpawnCounter = 0;
+
+            overlay.classList.add('hidden');
+            finalScoreBox.classList.add('hidden');
+            resizeCanvas();
+            spawnPiece();
+            updateHUD();
+
+            lastTime = performance.now();
+            cancelAnimationFrame(animFrameId);
+            animFrameId = requestAnimationFrame(gameLoop);
+        }
+
+        // Event Listeners (Knoppen)
+        startBtn.addEventListener('click', startGame);
+        document.getElementById('btnLeft').addEventListener('click', () => moveHorizontal(-1));
+        document.getElementById('btnRight').addEventListener('click', () => moveHorizontal(1));
+        document.getElementById('btnRotate').addEventListener('click', rotatePiece);
+        document.getElementById('btnDown').addEventListener('click', moveDown);
+
+        // Toetsenbord besturing
+        document.addEventListener('keydown', (e) => {
+            if (!isRunning || isRotating) return;
+            if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) {
+                e.preventDefault();
+            }
+            if (e.code === "ArrowLeft") moveHorizontal(-1);
+            else if (e.code === "ArrowRight") moveHorizontal(1);
+            else if (e.code === "ArrowDown") moveDown();
+            else if (e.code === "ArrowUp") rotatePiece();
+            else if (e.code === "Space") hardDrop();
+        });
+
+        // Eerste keer canvas tekenen bij laden
+        window.onload = function () {
+            grid = createGrid();
+            resizeCanvas();
+        };
+    </script>
+</body>
+</html>

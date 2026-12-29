@@ -187,6 +187,8 @@
       .atari-blink { animation: none; }
       .cabinet-card { transition: none; }
     }
+    .btn-pink { background: linear-gradient(180deg,#e6007a,#99004c); border: 2px solid #ff9ed0; box-shadow: 0 3px 0 #4d0026; color: #fff; }
+    .space-mini { display: grid; grid-template-columns: repeat(10, 14px); grid-auto-rows: 14px; gap: 2px; }
   </style>
 </head>
 <body class="space-grid-bg crt-scanlines flex flex-col min-h-screen w-full">
@@ -207,7 +209,7 @@
 
       <div class="flex items-center gap-3 sm:gap-4">
         <div class="hidden sm:flex items-center gap-2 font-atari-sub text-lg text-[#ffd13b]">
-          <span>3 CABINETS ONLINE</span>
+          <span>4 CABINETS ONLINE</span>
           <span class="w-2 h-2 bg-[#00e676] inline-block atari-blink"></span>
         </div>
         <button id="soundBtn" type="button" aria-label="Toggle sound" class="ctrl-btn btn-ghost px-2.5 py-1 text-[9px] sm:text-[10px]">
@@ -237,7 +239,7 @@
     </section>
 
     <!-- Arcade Cabinets Grid -->
-    <main class="grid grid-cols-1 lg:grid-cols-3 gap-7 mb-8 flex-1 items-stretch w-full max-w-md lg:max-w-none mx-auto">
+    <main class="grid grid-cols-1 md:grid-cols-2 gap-7 mb-8 flex-1 items-stretch w-full max-w-md md:max-w-4xl mx-auto">
       <!-- Cabinet 1: Retro Gamut Blaster (RGB) -->
       <article style="--accent:#ff4766" class="cabinet-card p-4 sm:p-5 flex flex-col justify-between h-full">
         <div>
@@ -393,12 +395,33 @@
           ▶ PLAY ALPHA
         </a>
       </article>
+      <!-- Cabinet 4: 4SPACE -->
+      <article style="--accent:#ff4fb0" class="cabinet-card p-4 sm:p-5 flex flex-col justify-between h-full">
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <span class="text-[9px] text-[#9aa5ff]">CABINET 04</span>
+            <span class="text-[8px] px-2 py-0.5 bg-[#040714] border border-[#00e676] text-[#00e676]">NEW</span>
+          </div>
+          <div class="pixel-preview w-full h-36 sm:h-40 mb-4 flex items-center justify-center" aria-hidden="true">
+            <div class="space-mini"><span class="px-block empty" style="background:transparent"></span><span class="px-block empty" style="background:transparent"></span><span class="px-block empty" style="background:transparent"></span><span class="px-block empty" style="background:transparent"></span><span class="px-block empty" style="background:transparent"></span><span class="px-block empty" style="background:transparent"></span><span class="px-block empty" style="background:transparent"></span><span class="px-block empty" style="background:transparent"></span><span class="px-block empty" style="background:transparent"></span><span class="px-block empty" style="background:transparent"></span><span class="px-block empty" style="background:transparent"></span><span class="px-block empty" style="background:transparent"></span><span class="px-block empty" style="background:transparent"></span><span class="px-block empty" style="background:transparent"></span><span class="px-block" style="background:#ff66b2"></span><span class="px-block" style="background:#ff66b2"></span><span class="px-block empty" style="background:transparent"></span><span class="px-block empty" style="background:transparent"></span><span class="px-block empty" style="background:transparent"></span><span class="px-block empty" style="background:transparent"></span><span class="px-block empty" style="background:transparent"></span><span class="px-block empty" style="background:transparent"></span><span class="px-block empty" style="background:transparent"></span><span class="px-block" style="background:#ff66b2"></span><span class="px-block" style="background:#ff66b2"></span><span class="px-block" style="background:#ff66b2"></span><span class="px-block" style="background:#ff66b2"></span><span class="px-block empty" style="background:transparent"></span><span class="px-block empty" style="background:transparent"></span><span class="px-block" style="background:#e0ffe0"></span><span class="px-block empty" style="background:transparent"></span><span class="px-block empty" style="background:transparent"></span><span class="px-block empty" style="background:transparent"></span><span class="px-block empty" style="background:transparent"></span><span class="px-block empty" style="background:transparent"></span><span class="px-block empty" style="background:transparent"></span><span class="px-block empty" style="background:transparent"></span><span class="px-block empty" style="background:transparent"></span><span class="px-block empty" style="background:transparent"></span><span class="px-block empty" style="background:transparent"></span><span class="px-block" style="background:#a855f7"></span><span class="px-block empty" style="background:transparent"></span><span class="px-block empty" style="background:transparent"></span><span class="px-block empty" style="background:transparent"></span><span class="px-block empty" style="background:transparent"></span><span class="px-block" style="background:#39ff14"></span><span class="px-block" style="background:#39ff14"></span><span class="px-block" style="background:#39ff14"></span><span class="px-block empty" style="background:transparent"></span><span class="px-block empty" style="background:transparent"></span><span class="px-block" style="background:#a855f7"></span><span class="px-block" style="background:#a855f7"></span><span class="px-block empty" style="background:transparent"></span><span class="px-block" style="background:#22d3ee"></span><span class="px-block" style="background:#22d3ee"></span><span class="px-block" style="background:#39ff14"></span><span class="px-block" style="background:#facc15"></span><span class="px-block" style="background:#facc15"></span><span class="px-block" style="background:#ff007f"></span><span class="px-block" style="background:#ff007f"></span><span class="px-block" style="background:#a855f7"></span><span class="px-block" style="background:#a855f7"></span><span class="px-block" style="background:#22d3ee"></span><span class="px-block" style="background:#22d3ee"></span><span class="px-block empty" style="background:transparent"></span><span class="px-block" style="background:#ff007f"></span><span class="px-block" style="background:#facc15"></span><span class="px-block" style="background:#facc15"></span><span class="px-block" style="background:#ff007f"></span><span class="px-block" style="background:#ff007f"></span></div>
+          </div>
+          <h2 class="text-sm sm:text-base text-[#ffd13b] leading-snug mb-1.5">4SPACE</h2>
+          <div class="text-[9px] text-[#38f2ff] mb-3 tracking-wider">UFO TETRIS</div>
+          <p class="font-atari-sub text-lg sm:text-xl text-[#dce3ff] leading-snug mb-4">
+            Trap or crush the UFOs with blocks before they reach the top. The board can suddenly turn 90° and grow by one column!
+          </p>
+          <div class="flex flex-wrap gap-1.5 mb-5 font-atari-sub text-base"><span class="px-2 py-0.5 bg-[#050817] border border-[#4d5ba8] text-[#39ff14]">TETRIS</span><span class="px-2 py-0.5 bg-[#050817] border border-[#4d5ba8] text-[#f9a8d4]">UFOS</span><span class="px-2 py-0.5 bg-[#050817] border border-[#4d5ba8] text-[#fde047]">DUTCH</span></div>
+        </div>
+        <a href="4SPACE.html" data-sfx="launch" class="ctrl-btn btn-pink w-full py-3.5 text-[10px] sm:text-xs tracking-wider">
+          ▶ PLAY 4SPACE
+        </a>
+      </article>
     </main>
 
     <!-- Bottom Atari bar -->
     <footer class="atari-panel px-3 sm:px-4 py-2.5 flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
       <div class="font-atari-sub text-lg text-[#9aa5ff]">
-        <span>TIP:</span> <span class="text-white">KEEP</span> <span class="text-[#ffd13b]">RGB.html</span> <span class="text-white">,</span> <span class="text-[#ffd13b]">ARCADION_EN.html</span> <span class="text-white">AND</span> <span class="text-[#ffd13b]">alpha.html</span> <span class="text-white">IN THE SAME FOLDER.</span>
+        <span>TIP:</span> <span class="text-white">KEEP</span> <span class="text-[#ffd13b]">RGB.html</span> <span class="text-white">,</span> <span class="text-[#ffd13b]">ARCADION_EN.html</span> <span class="text-white">,</span> <span class="text-[#ffd13b]">alpha.html</span> <span class="text-white">AND</span> <span class="text-[#ffd13b]">4SPACE.html</span> <span class="text-white">IN THE SAME FOLDER.</span>
       </div>
       <div class="text-[8px] sm:text-[9px] text-[#38f2ff] tracking-wider shrink-0">
         © 2026 LAST ARCADE HALL
