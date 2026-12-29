@@ -1,0 +1,1802 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>ALPHA</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Inter:wght@500;700;800&display=swap" rel="stylesheet">
+    <style>
+        /* Basisreset en strikte mobiele aanraakbescherming zonder scrollen */
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-touch-callout: none;
+            user-select: none;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100dvh;
+            overflow: hidden;
+            touch-action: none;
+            background-color: #050811;
+            background-image:
+                radial-gradient(circle at 18% 12%, rgba(249, 115, 22, 0.12) 0%, transparent 40%),
+                radial-gradient(circle at 82% 88%, rgba(56, 189, 248, 0.14) 0%, transparent 42%),
+                linear-gradient(180deg, #050811 0%, #0b1120 100%);
+            color: #f8fafc;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .font-arcade {
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        /* Hoofdcontainer past exact binnen 100dvh */
+        .app-shell {
+            width: 100%;
+            max-width: 460px;
+            height: 100dvh;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            padding: max(8px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom)) 10px;
+            gap: 6px;
+        }
+
+        .glass {
+            background: rgba(15, 23, 42, 0.86);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(56, 189, 248, 0.2);
+        }
+
+        .board-wrap {
+            flex: 1 1 auto;
+            min-height: 0;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        /* 6 kolommen breed, 13 rijen hoog (1 rij kanon bovenaan + 12 speelrijen eronder) */
+        .board-frame {
+            position: relative;
+            height: 100%;
+            max-width: 100%;
+            aspect-ratio: 6 / 13;
+            background: #020617;
+            border: 2px solid #334155;
+            border-radius: 14px;
+            box-shadow: 0 0 28px rgba(14, 165, 233, 0.22), inset 0 0 18px rgba(0, 0, 0, 0.92);
+            overflow: hidden;
+            touch-action: none;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+            touch-action: none;
+        }
+
+        .ctrl-btn {
+            min-height: 56px;
+            border-radius: 16px;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.08s ease, filter 0.08s ease;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+        }
+
+        .ctrl-btn:active {
+            transform: scale(0.94);
+            filter: brightness(1.18);
+        }
+
+        .badge-chip {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+            padding: 3px 5px;
+            border-radius: 8px;
+            font-size: 9.5px;
+            font-weight: 700;
+            line-height: 1.1;
+            white-space: nowrap;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-shell">
+
+        <!-- Header -->
+        <header class="flex items-center justify-between gap-2 shrink-0">
+            <div class="flex items-center gap-2 min-w-0">
+                <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-orange-500 via-emerald-500 to-sky-500 flex items-center justify-center text-sm shadow shrink-0">
+                    ⚡
+                </div>
+                <div class="truncate">
+                    <h1 class="font-arcade text-sm font-black tracking-wider bg-gradient-to-r from-amber-300 via-emerald-300 to-sky-300 bg-clip-text text-transparent leading-tight">
+                        ALPHA
+                    </h1>
+                    <div class="text-[10px] text-slate-400 leading-none">6×12 Pixel Arcade • Desktop &amp; Mobile</div>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 shrink-0">
+                <button id="btn-sound" class="glass w-9 h-9 rounded-xl flex items-center justify-center text-sm" title="Sound on or off">
+                    <span id="sound-icon">🔊</span>
+                </button>
+                <button id="btn-restart" class="glass px-3 h-9 rounded-xl text-[11px] font-bold text-amber-300 border-amber-500/30" title="Restart">
+                    ↺
+                </button>
+            </div>
+        </header>
+
+        <!-- HUD: Score, Best, Level, Schotklok, Volgende -->
+        <section class="grid grid-cols-5 gap-1.5 shrink-0">
+            <div class="glass rounded-xl p-1.5 text-center">
+                <div class="text-[8px] uppercase text-slate-400 font-bold">Score</div>
+                <div id="hud-score" class="font-arcade text-sm font-black text-sky-400 truncate">0</div>
+            </div>
+            <div class="glass rounded-xl p-1.5 text-center">
+                <div class="text-[8px] uppercase text-slate-400 font-bold">Best</div>
+                <div id="hud-highscore" class="font-arcade text-sm font-black text-amber-400 truncate">0</div>
+            </div>
+            <div class="glass rounded-xl p-1.5 text-center">
+                <div class="text-[8px] uppercase text-slate-400 font-bold">Level</div>
+                <div id="hud-level" class="font-arcade text-sm font-black text-emerald-400">1</div>
+            </div>
+            <div class="glass rounded-xl p-1.5 text-center">
+                <div class="text-[8px] uppercase text-slate-400 font-bold">Shot</div>
+                <div id="hud-timer" class="font-arcade text-sm font-black text-amber-300">60.0s</div>
+            </div>
+            <div class="glass rounded-xl p-1 flex items-center justify-center gap-1">
+                <div class="text-[7px] uppercase text-slate-400 font-bold leading-tight text-right">
+                    Next<br><span id="next-pts" class="text-slate-200 font-arcade">-</span>
+                </div>
+                <canvas id="nextCanvas" width="32" height="32" class="w-8 h-8 rounded-lg border border-slate-600 bg-slate-950 shrink-0"></canvas>
+            </div>
+        </section>
+
+        <!-- Element-overzicht: Drop rates & Puntentelling -->
+        <section class="grid grid-cols-4 gap-1 shrink-0">
+            <span class="badge-chip bg-red-500/15 border border-red-500/35 text-red-300">Fire 15% • 0</span>
+            <span class="badge-chip bg-sky-500/15 border border-sky-500/35 text-sky-300">Water 25% • 15×L</span>
+            <span class="badge-chip bg-emerald-500/15 border border-emerald-500/35 text-emerald-300">Wood 30% • 25×L</span>
+            <span class="badge-chip bg-cyan-400/15 border border-cyan-400/45 text-cyan-200">Air 30% • 10×L ☁</span>
+        </section>
+
+        <!-- Speelveld -->
+        <main class="board-wrap">
+            <div class="board-frame" id="board-frame">
+                <canvas id="gameCanvas"></canvas>
+
+                <!-- Game Over Overlay -->
+                <div id="gameover-overlay" class="hidden absolute inset-0 bg-slate-950/88 backdrop-blur-sm flex flex-col items-center justify-center p-5 text-center z-20">
+                    <h2 class="font-arcade text-3xl font-black text-red-400 mb-2 tracking-wider">GAME OVER</h2>
+                    <p class="text-xs text-slate-300 mb-4 leading-relaxed">
+                        All columns are filled right to the top!
+                    </p>
+                    <div class="bg-slate-900/90 border border-slate-700 rounded-xl px-6 py-3 mb-5">
+                        <div class="text-[10px] text-slate-400 uppercase tracking-wider font-bold">Final score</div>
+                        <div id="final-score" class="font-arcade text-3xl text-amber-400 font-black">0</div>
+                    </div>
+                    <button id="btn-play-again" class="ctrl-btn font-arcade px-7 bg-gradient-to-r from-sky-400 to-emerald-400 text-slate-950 text-sm tracking-wider">
+                        PLAY AGAIN
+                    </button>
+                </div>
+            </div>
+        </main>
+
+        <!-- Grote Bedieningsknoppen Onderaan -->
+        <footer class="grid grid-cols-4 gap-2 shrink-0">
+            <button id="btn-left" class="ctrl-btn col-span-1 bg-slate-800/95 border border-slate-600 text-slate-100 text-xs flex-col leading-none gap-0.5">
+                <span class="text-lg">◀</span>
+                <span class="text-[9px] tracking-wider opacity-85">LEFT (A/←)</span>
+            </button>
+            <button id="btn-shoot" class="ctrl-btn col-span-2 bg-gradient-to-r from-amber-400 via-orange-500 to-red-500 text-slate-950 font-arcade text-lg tracking-widest border border-amber-200/60">
+                FIRE
+            </button>
+            <button id="btn-right" class="ctrl-btn col-span-1 bg-slate-800/95 border border-slate-600 text-slate-100 text-xs flex-col leading-none gap-0.5">
+                <span class="text-lg">▶</span>
+                <span class="text-[9px] tracking-wider opacity-85">RIGHT (D/→)</span>
+            </button>
+        </footer>
+        <div class="hidden sm:block text-center text-[10px] text-slate-400 shrink-0">
+            Keyboard: ←/→ or A/D to move • 1-6 pick column • Space/↓/S/Enter to fire • M sound • R restart
+        </div>
+
+    </div>
+
+    <script>
+        /**
+         * ALPHA - VOLLEDIG ZELFSTANDIGE GAME-ENGINE
+         * - 6 kolommen breed, 12 speelrijen hoog + 1 kanonrij bovenaan (13 rijen totaal).
+         * - Start volledig leeg zonder voorgemaakte blokken, geen tijdsbalk en geen automatische rijen.
+         * - Schieten vanaf boven naar beneden.
+         * - Schiettimer per beurt van 60 / level seconden (met veilige ondergrens van 1.5s op hoge levels)
+         *   die het huidige blok automatisch afvuurt wanneer de tijd op is.
+         * - 4 geanimeerde 8x8 pixel-art sprites (4 frames per element) op het bord en in de Volgende-preview.
+         * - Elementen: fire (15%, 0 * level), water (25%, 15 * level), wood (30%, 25 * level), air (30%, 10 * level).
+         * - Water glijdt over trap-achtige openingen omlaag/diagonaal en controleert bij elke stap tijdens
+         *   het bewegen én wanneer het stilstaat of het grenst aan vuur (boven, onder, links, rechts,
+         *   inclusief kettingreacties) om dat vuur naar niks (null) te laten doven.
+         * - Vuur verandert aangrenzend hout (boven, onder, links, rechts, inclusief kettingreacties) in vuur.
+         * - Groepen van 4 aangrenzende air-vierkantjes vormen een cloud met gloeiend blauwe rand; zodra
+         *   minstens één air-element van een cloud in een volle rij zit, verdwijnt de hele cloud en tellen
+         *   de punten van alle 4 blokjes (4 * 10 * level) mee alsof ze in dezelfde lijn zijn.
+         * - Een kettingloop (runChainLoop) verwerkt glijden/zwaartekracht, vuur-naar-hout, doven van vuur,
+         *   clouds en het weghalen van volle rijen totdat er geen verandering meer optreedt.
+         */
+
+        const COLS = 6;
+        const ROWS = 12;
+        const VISUAL_ROWS = 13;
+        const LINES_PER_LEVEL = 5;
+        const MIN_SHOT_SECONDS = 1.5;
+        const HIGHSCORE_STORAGE_KEY = 'elemental_shooter_complete_hs_v2';
+
+        // Elementdefinities met drop rates, puntwaarden per blokje en 4-frame 8x8 pixel-art sprites
+        const ELEMENTS = [
+            {
+                id: 'fire',
+                name: 'Fire',
+                dropRate: 0.15,
+                basePoints: 0,
+                bg: '#1f0808',
+                border: '#f97316',
+                particleColor: '#fb923c',
+                palette: {
+                    'R': '#dc2626',
+                    'O': '#f97316',
+                    'Y': '#facc15',
+                    'W': '#fef08a'
+                },
+                frames: [
+                    [
+                        '...Y....',
+                        '..OYO...',
+                        '..OYOO..',
+                        '.ROYYR..',
+                        '.ROWWOR.',
+                        '.RYYYYR.',
+                        '..ROOR..',
+                        '...RR...'
+                    ],
+                    [
+                        '....Y...',
+                        '...OYO..',
+                        '..OOYO..',
+                        '.RYYOOR.',
+                        '.ROYWWOR',
+                        '.RYYYYR.',
+                        '..ROOR..',
+                        '...RR...'
+                    ],
+                    [
+                        '..Y.....',
+                        '..OYO...',
+                        '.OOYO...',
+                        '.RROYYR.',
+                        '.ROWWYR.',
+                        '.RYYYYR.',
+                        '..ROOR..',
+                        '...RR...'
+                    ],
+                    [
+                        '...Y....',
+                        '..OYY...',
+                        '.OOYYO..',
+                        '.ROYYOR.',
+                        '.RWWYOR.',
+                        '.RYYYYR.',
+                        '..ROOR..',
+                        '...RR...'
+                    ]
+                ]
+            },
+            {
+                id: 'water',
+                name: 'Water',
+                dropRate: 0.25,
+                basePoints: 15,
+                bg: '#081b33',
+                border: '#38bdf8',
+                particleColor: '#38bdf8',
+                palette: {
+                    'D': '#1d4ed8',
+                    'B': '#0284c7',
+                    'C': '#38bdf8',
+                    'W': '#e0f2fe'
+                },
+                frames: [
+                    [
+                        '..CC..W.',
+                        '.WCCBBC.',
+                        'BBCCBBDD',
+                        'DDWBBBCC',
+                        'BBBBCCBB',
+                        'DDBBWWDD',
+                        'CCBBBBCC',
+                        'DDDDDDDD'
+                    ],
+                    [
+                        '.WCC..C.',
+                        'BBCCBBWC',
+                        'DDBBCCCC',
+                        'CCWBBBDD',
+                        'BBBBCCBB',
+                        'CCBBBBWW',
+                        'DDBBCCDD',
+                        'DDDDDDDD'
+                    ],
+                    [
+                        '..W..CC.',
+                        '.CCBBWCC',
+                        'BBCCCCBB',
+                        'DDWBBBBB',
+                        'CCBBBBCC',
+                        'DDBBWWDD',
+                        'BBBBBBBB',
+                        'DDDDDDDD'
+                    ],
+                    [
+                        '.C..WCC.',
+                        'CCBBCCBB',
+                        'DDBBWWCC',
+                        'BBCCBBBB',
+                        'DDWBBBDD',
+                        'CCBBBBCC',
+                        'DDBBCCDD',
+                        'DDDDDDDD'
+                    ]
+                ]
+            },
+            {
+                id: 'wood',
+                name: 'Wood',
+                dropRate: 0.30,
+                basePoints: 25,
+                bg: '#0a1f12',
+                border: '#4ade80',
+                particleColor: '#4ade80',
+                palette: {
+                    'K': '#713f12',
+                    'B': '#92400e',
+                    'G': '#16a34a',
+                    'L': '#4ade80'
+                },
+                frames: [
+                    [
+                        '..LGG...',
+                        '.LLGGL..',
+                        'GGGLGGGG',
+                        '.GGLGG..',
+                        '...KB...',
+                        '...KB...',
+                        '..KKBB..',
+                        '..KKKK..'
+                    ],
+                    [
+                        '...LGG..',
+                        '..LLGGL.',
+                        '.GGGLGGG',
+                        '..GGLGG.',
+                        '...KB...',
+                        '...KB...',
+                        '..KKBB..',
+                        '..KKKK..'
+                    ],
+                    [
+                        '..LGG...',
+                        '.LLGGL..',
+                        'GGGLGGGG',
+                        '.GGLGG..',
+                        '...KB...',
+                        '...KB...',
+                        '..KKBB..',
+                        '..KKKK..'
+                    ],
+                    [
+                        '.LGG....',
+                        'LLGGL...',
+                        'GGGLGGG.',
+                        '.GGLGG..',
+                        '...KB...',
+                        '...KB...',
+                        '..KKBB..',
+                        '..KKKK..'
+                    ]
+                ]
+            },
+            {
+                id: 'air',
+                name: 'Air',
+                dropRate: 0.30,
+                basePoints: 10,
+                bg: '#0f172a',
+                border: '#cbd5e1',
+                particleColor: '#7dd3fc',
+                palette: {
+                    'S': '#64748b',
+                    'L': '#cbd5e1',
+                    'C': '#bae6fd',
+                    'W': '#ffffff'
+                },
+                frames: [
+                    [
+                        '..WWWW..',
+                        '.L....C.',
+                        'W..SS..W',
+                        'C.L..C..',
+                        '..C..L.C',
+                        'W..SS..W',
+                        '.C....L.',
+                        '..WWWW..'
+                    ],
+                    [
+                        '...WWW..',
+                        '.C.L..W.',
+                        'W..SS..C',
+                        '.L....L.',
+                        'C.L..C..',
+                        'C..SS..W',
+                        '.W..C.L.',
+                        '..WWW...'
+                    ],
+                    [
+                        '..CWWW..',
+                        '.W....L.',
+                        'L..SS..W',
+                        '.C.L..C.',
+                        '..C..L..',
+                        'W..SS..L',
+                        '.L....C.',
+                        '..WWWC..'
+                    ],
+                    [
+                        '..WWWL..',
+                        '.L.C..C.',
+                        'C..SS..W',
+                        'W.L..L..',
+                        '..C..C.W',
+                        'W..SS..C',
+                        '.C.L..W.',
+                        '..LWWW..'
+                    ]
+                ]
+            }
+        ];
+
+        const FIRE_ELEMENT = ELEMENTS.find(el => el.id === 'fire');
+        const WATER_ELEMENT = ELEMENTS.find(el => el.id === 'water');
+        const AIR_ELEMENT = ELEMENTS.find(el => el.id === 'air');
+
+        // Kiest een willekeurig element op basis van drop rates (15% fire, 25% water, 30% wood, 30% air)
+        function getRandomElement() {
+            const roll = Math.random();
+            let cumulative = 0;
+            for (let i = 0; i < ELEMENTS.length; i++) {
+                cumulative += ELEMENTS[i].dropRate;
+                if (roll <= cumulative) {
+                    return ELEMENTS[i];
+                }
+            }
+            return ELEMENTS[ELEMENTS.length - 1];
+        }
+
+        // Berekent de schiettimer per beurt: 60 / level seconden met veilige ondergrens
+        function getTurnDurationSeconds(currentLevel) {
+            const safeLevel = Math.max(1, currentLevel);
+            return Math.max(MIN_SHOT_SECONDS, 60 / safeLevel);
+        }
+
+        // Haptische feedback via navigator.vibrate waar ondersteund
+        function vibrate(pattern) {
+            try {
+                if (navigator && typeof navigator.vibrate === 'function') {
+                    navigator.vibrate(pattern);
+                }
+            } catch (err) {
+                // Negeer fouten op apparaten zonder vibratie-ondersteuning
+            }
+        }
+
+        // Web Audio geluidseffecten met mute-schakelaar
+        const AudioEngine = {
+            ctx: null,
+            enabled: true,
+
+            init() {
+                try {
+                    if (!this.ctx) {
+                        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                        if (AudioCtx) {
+                            this.ctx = new AudioCtx();
+                        }
+                    }
+                    if (this.ctx && this.ctx.state === 'suspended') {
+                        this.ctx.resume();
+                    }
+                } catch (err) {
+                    // Negeer audio-initialisatiefouten
+                }
+            },
+
+            toggle() {
+                this.enabled = !this.enabled;
+                document.getElementById('sound-icon').textContent = this.enabled ? '🔊' : '🔇';
+            },
+
+            playTone(startFreq, endFreq, duration, type = 'square', volume = 0.08) {
+                if (!this.enabled || !this.ctx) return;
+                try {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(startFreq, this.ctx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(endFreq, this.ctx.currentTime + duration);
+
+                    gain.gain.setValueAtTime(volume, this.ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start();
+                    osc.stop(this.ctx.currentTime + duration);
+                } catch (err) {
+                    // Negeer geluidseffectfouten
+                }
+            },
+
+            move() { this.playTone(240, 290, 0.04, 'square', 0.04); },
+            shoot() { this.playTone(520, 220, 0.09, 'triangle', 0.11); },
+            autoShoot() { this.playTone(360, 180, 0.1, 'sawtooth', 0.07); },
+            land() { this.playTone(150, 85, 0.07, 'square', 0.08); },
+            extinguish() {
+                this.playTone(680, 240, 0.11, 'sine', 0.09);
+                setTimeout(() => this.playTone(420, 140, 0.12, 'triangle', 0.07), 40);
+            },
+            ignite() {
+                this.playTone(210, 560, 0.09, 'sawtooth', 0.09);
+                setTimeout(() => this.playTone(380, 760, 0.11, 'triangle', 0.08), 45);
+            },
+            clear() {
+                this.playTone(440, 880, 0.14, 'square', 0.09);
+                setTimeout(() => this.playTone(660, 1180, 0.18, 'triangle', 0.09), 60);
+            },
+            cloudBurst() {
+                this.playTone(580, 1160, 0.13, 'sine', 0.09);
+                setTimeout(() => this.playTone(880, 1520, 0.16, 'triangle', 0.09), 55);
+            },
+            levelUp() {
+                this.playTone(523, 659, 0.1, 'square', 0.08);
+                setTimeout(() => this.playTone(659, 784, 0.1, 'square', 0.08), 90);
+                setTimeout(() => this.playTone(784, 1046, 0.2, 'triangle', 0.1), 180);
+            },
+            gameOver() {
+                this.playTone(300, 140, 0.28, 'sawtooth', 0.11);
+                setTimeout(() => this.playTone(180, 70, 0.42, 'sawtooth', 0.11), 200);
+            }
+        };
+
+        // DOM- en canvasreferenties
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const nextCanvas = document.getElementById('nextCanvas');
+        const nextCtx = nextCanvas.getContext('2d');
+        const boardFrame = document.getElementById('board-frame');
+
+        const elScore = document.getElementById('hud-score');
+        const elHigh = document.getElementById('hud-highscore');
+        const elLevel = document.getElementById('hud-level');
+        const elTimer = document.getElementById('hud-timer');
+        const elNextPts = document.getElementById('next-pts');
+        const elGameOver = document.getElementById('gameover-overlay');
+        const elFinalScore = document.getElementById('final-score');
+
+        // Spelstatus
+        let cellSize = 48;
+        let board = [];
+        let launcherCol = 2;
+        let currentElement = null;
+        let nextElement = null;
+        let projectile = null;
+
+        let score = 0;
+        let highScore = parseInt(localStorage.getItem(HIGHSCORE_STORAGE_KEY) || '0', 10) || 0;
+        let level = 1;
+        let linesCleared = 0;
+        let turnDuration = getTurnDurationSeconds(1);
+        let shotTimeLeft = turnDuration;
+        let isGameOver = false;
+
+        let animTime = 0;
+        let lastTime = 0;
+        let particles = [];
+        let popups = [];
+        let flashRows = [];
+
+        function createEmptyBoard() {
+            return Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+        }
+
+        function resetShotTimer() {
+            turnDuration = getTurnDurationSeconds(level);
+            shotTimeLeft = turnDuration;
+        }
+
+        function resizeCanvas() {
+            const rect = boardFrame.getBoundingClientRect();
+            const cssW = rect.width > 0 ? rect.width : Math.min(window.innerWidth - 20, 360);
+            const cssH = rect.height > 0 ? rect.height : cssW * (VISUAL_ROWS / COLS);
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+            canvas.width = Math.max(1, Math.round(cssW * dpr));
+            canvas.height = Math.max(1, Math.round(cssH * dpr));
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            ctx.imageSmoothingEnabled = false;
+            cellSize = cssW / COLS;
+        }
+
+        function updateHUD() {
+            elScore.textContent = score.toLocaleString('en-US');
+            elHigh.textContent = highScore.toLocaleString('en-US');
+            elLevel.textContent = String(level);
+
+            const clampedTime = Math.max(0, shotTimeLeft);
+            elTimer.textContent = `${clampedTime.toFixed(1)}s`;
+            if (clampedTime <= Math.min(3.0, turnDuration * 0.25)) {
+                elTimer.className = 'font-arcade text-sm font-black text-red-400';
+            } else {
+                elTimer.className = 'font-arcade text-sm font-black text-amber-300';
+            }
+
+            if (nextElement) {
+                elNextPts.textContent = `${nextElement.basePoints * level}p`;
+            }
+        }
+
+        function saveHighScoreIfNeeded() {
+            if (score > highScore) {
+                highScore = score;
+                try {
+                    localStorage.setItem(HIGHSCORE_STORAGE_KEY, String(highScore));
+                } catch (err) {
+                    // Negeer localStorage-fouten
+                }
+            }
+        }
+
+        function resetGame() {
+            AudioEngine.init();
+            board = createEmptyBoard();
+            score = 0;
+            level = 1;
+            linesCleared = 0;
+            isGameOver = false;
+            projectile = null;
+            particles = [];
+            popups = [];
+            flashRows = [];
+            launcherCol = Math.floor(COLS / 2);
+            currentElement = getRandomElement();
+            nextElement = getRandomElement();
+            resetShotTimer();
+            elGameOver.classList.add('hidden');
+            updateHUD();
+        }
+
+        // Vindt de laagste lege rij in de gekozen kolom (schieten vanaf boven naar beneden)
+        function findTargetRow(col) {
+            for (let r = ROWS - 1; r >= 0; r--) {
+                if (board[r][col] === null) {
+                    return r;
+                }
+            }
+            return -1;
+        }
+
+        // Controleert of alle kolommen volledig tot bovenaan gevuld zijn
+        function areAllColumnsFull() {
+            for (let c = 0; c < COLS; c++) {
+                if (findTargetRow(c) !== -1) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        function triggerGameOver() {
+            isGameOver = true;
+            shotTimeLeft = 0;
+            AudioEngine.gameOver();
+            vibrate([120, 60, 200]);
+            saveHighScoreIfNeeded();
+            elFinalScore.textContent = score.toLocaleString('en-US');
+            elGameOver.classList.remove('hidden');
+            updateHUD();
+        }
+
+        // Vuurt het huidige blok af (handmatig of automatisch wanneer de schiettimer op is)
+        function fireCurrentBlock(isAuto = false) {
+            if (isGameOver || projectile) return;
+            AudioEngine.init();
+
+            const targetRow = findTargetRow(launcherCol);
+            if (targetRow === -1) {
+                if (areAllColumnsFull()) {
+                    triggerGameOver();
+                } else {
+                    resetShotTimer();
+                    updateHUD();
+                }
+                return;
+            }
+
+            if (isAuto) {
+                AudioEngine.autoShoot();
+                popups.push({
+                    x: (launcherCol + 0.5) * cellSize,
+                    y: cellSize * 0.85,
+                    text: 'TIME UP!',
+                    color: '#f87171',
+                    alpha: 1,
+                    vy: -36,
+                    size: 0.25
+                });
+            } else {
+                AudioEngine.shoot();
+            }
+            vibrate(15);
+
+            projectile = {
+                col: launcherCol,
+                y: 0,
+                speed: cellSize * 32,
+                targetRow: targetRow,
+                element: currentElement
+            };
+
+            currentElement = nextElement;
+            nextElement = getRandomElement();
+            resetShotTimer();
+            updateHUD();
+        }
+
+        function spawnParticles(x, y, color) {
+            for (let i = 0; i < 8; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = 45 + Math.random() * 130;
+                particles.push({
+                    x: x,
+                    y: y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    size: Math.max(2, cellSize * 0.08),
+                    color: color,
+                    alpha: 1
+                });
+            }
+        }
+
+        /**
+         * Detecteert clouds bestaande uit 4 aangrenzende 'air'-vierkantjes:
+         * - Elk 2x2-vierkant van 4 aangrenzende 'air'-vierkantjes.
+         * - Elke orthogonaal verbonden groep (boven/onder/links/rechts) van exact 4 'air'-vierkantjes.
+         */
+        function detectClouds() {
+            const clouds = [];
+            const cloudCellSet = new Set();
+            const seenSignatures = new Set();
+
+            function registerCloud(cellList) {
+                if (!Array.isArray(cellList) || cellList.length !== 4) return;
+                const sorted = cellList.slice().sort((a, b) => (a.r - b.r) || (a.c - b.c));
+                const sig = sorted.map(pt => `${pt.r},${pt.c}`).join('|');
+                if (seenSignatures.has(sig)) return;
+                seenSignatures.add(sig);
+
+                const keySet = new Set();
+                let sumR = 0;
+                let sumC = 0;
+                for (let i = 0; i < sorted.length; i++) {
+                    const key = `${sorted[i].r},${sorted[i].c}`;
+                    keySet.add(key);
+                    cloudCellSet.add(key);
+                    sumR += sorted[i].r;
+                    sumC += sorted[i].c;
+                }
+
+                clouds.push({
+                    cells: sorted,
+                    keySet: keySet,
+                    centerR: sumR / sorted.length,
+                    centerC: sumC / sorted.length
+                });
+            }
+
+            // 1. 2x2-vierkanten van 4 aangrenzende air-blokjes
+            for (let r = 0; r < ROWS - 1; r++) {
+                for (let c = 0; c < COLS - 1; c++) {
+                    const c00 = board[r][c];
+                    const c01 = board[r][c + 1];
+                    const c10 = board[r + 1][c];
+                    const c11 = board[r + 1][c + 1];
+                    if (
+                        c00 && c00.id === 'air' &&
+                        c01 && c01.id === 'air' &&
+                        c10 && c10.id === 'air' &&
+                        c11 && c11.id === 'air'
+                    ) {
+                        registerCloud([
+                            { r: r, c: c },
+                            { r: r, c: c + 1 },
+                            { r: r + 1, c: c },
+                            { r: r + 1, c: c + 1 }
+                        ]);
+                    }
+                }
+            }
+
+            // 2. Orthogonaal aangrenzende groepen (4-richtingen) van precies 4 air-vierkantjes
+            const visited = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
+            const dirs = [
+                [-1, 0],
+                [1, 0],
+                [0, -1],
+                [0, 1]
+            ];
+
+            for (let r = 0; r < ROWS; r++) {
+                for (let c = 0; c < COLS; c++) {
+                    if (visited[r][c]) continue;
+                    if (!board[r][c] || board[r][c].id !== 'air') continue;
+
+                    const comp = [];
+                    const queue = [{ r: r, c: c }];
+                    visited[r][c] = true;
+
+                    while (queue.length > 0) {
+                        const curr = queue.shift();
+                        comp.push(curr);
+
+                        for (let d = 0; d < dirs.length; d++) {
+                            const nr = curr.r + dirs[d][0];
+                            const nc = curr.c + dirs[d][1];
+                            if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS && !visited[nr][nc]) {
+                                if (board[nr][nc] && board[nr][nc].id === 'air') {
+                                    visited[nr][nc] = true;
+                                    queue.push({ r: nr, c: nc });
+                                }
+                            }
+                        }
+                    }
+
+                    if (comp.length === 4) {
+                        registerCloud(comp);
+                    }
+                }
+            }
+
+            return {
+                clouds: clouds,
+                cloudCellSet: cloudCellSet
+            };
+        }
+
+        // Dooft al het vuur dat grenst (boven, onder, links, rechts) aan water op (startRow, startCol)
+        // naar niks (null), inclusief kettingreacties
+        function extinguishFireFromCell(startRow, startCol) {
+            if (!WATER_ELEMENT) return 0;
+
+            const dirs = [
+                [-1, 0], // boven
+                [1, 0],  // onder
+                [0, -1], // links
+                [0, 1]   // rechts
+            ];
+
+            const waterQueue = [[startRow, startCol]];
+            const visitedWater = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
+            visitedWater[startRow][startCol] = true;
+
+            let extinguishedCount = 0;
+
+            while (waterQueue.length > 0) {
+                const current = waterQueue.shift();
+                const r = current[0];
+                const c = current[1];
+
+                for (let d = 0; d < dirs.length; d++) {
+                    const nr = r + dirs[d][0];
+                    const nc = c + dirs[d][1];
+
+                    if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS) {
+                        continue;
+                    }
+
+                    const neighbor = board[nr][nc];
+                    if (neighbor && neighbor.id === 'fire') {
+                        board[nr][nc] = null;
+                        extinguishedCount++;
+
+                        const px = (nc + 0.5) * cellSize;
+                        const py = (nr + 1 + 0.5) * cellSize;
+                        spawnParticles(px, py, '#e2e8f0');
+                        spawnParticles(px, py, '#38bdf8');
+
+                        popups.push({
+                            x: px,
+                            y: py - cellSize * 0.14,
+                            text: 'DOUSED!',
+                            color: '#bae6fd',
+                            alpha: 1,
+                            vy: -42,
+                            size: 0.24
+                        });
+
+                        for (let k = 0; k < dirs.length; k++) {
+                            const fr = nr + dirs[k][0];
+                            const fc = nc + dirs[k][1];
+                            if (fr >= 0 && fr < ROWS && fc >= 0 && fc < COLS) {
+                                const adj = board[fr][fc];
+                                if (adj && adj.id === 'water' && !visitedWater[fr][fc]) {
+                                    visitedWater[fr][fc] = true;
+                                    waterQueue.push([fr, fc]);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (extinguishedCount > 0) {
+                AudioEngine.extinguish();
+                vibrate(extinguishedCount > 1 ? [20, 20, 30] : 18);
+            }
+
+            return extinguishedCount;
+        }
+
+        // 1) Laat 'water'-blokjes over trap-achtige openingen recht omlaag of diagonaal naar
+        // links-/rechtsonder glijden tot niets meer kan bewegen, en controleert bij elke stap
+        // tijdens het bewegen én stilstand of het grenst aan vuur om dat naar null te doven
+        function slideWaterOnStairs() {
+            if (!WATER_ELEMENT) return 0;
+
+            let totalSteps = 0;
+            let movedInPass = true;
+
+            while (movedInPass) {
+                movedInPass = false;
+
+                for (let r = ROWS - 2; r >= 0; r--) {
+                    for (let c = 0; c < COLS; c++) {
+                        if (!board[r][c] || board[r][c].id !== 'water') {
+                            continue;
+                        }
+
+                        extinguishFireFromCell(r, c);
+
+                        if (board[r + 1][c] === null) {
+                            board[r + 1][c] = WATER_ELEMENT;
+                            board[r][c] = null;
+                            totalSteps++;
+                            movedInPass = true;
+                            extinguishFireFromCell(r + 1, c);
+                            continue;
+                        }
+
+                        const canSlideLeft = c > 0 && board[r + 1][c - 1] === null;
+                        const canSlideRight = c < COLS - 1 && board[r + 1][c + 1] === null;
+
+                        let slideCol = -1;
+                        if (canSlideLeft && canSlideRight) {
+                            slideCol = Math.random() < 0.5 ? c - 1 : c + 1;
+                        } else if (canSlideLeft) {
+                            slideCol = c - 1;
+                        } else if (canSlideRight) {
+                            slideCol = c + 1;
+                        }
+
+                        if (slideCol !== -1) {
+                            board[r + 1][slideCol] = WATER_ELEMENT;
+                            board[r][c] = null;
+                            totalSteps++;
+                            movedInPass = true;
+                            extinguishFireFromCell(r + 1, slideCol);
+                        }
+                    }
+                }
+            }
+
+            return totalSteps;
+        }
+
+        // 2) Controleert alle stilstaande waterblokjes op aangrenzend vuur (boven, onder, links, rechts,
+        // inclusief kettingreacties) en dooft dat naar niks (null)
+        function extinguishAdjacentFireWithWater() {
+            if (!WATER_ELEMENT) return 0;
+
+            let totalExtinguished = 0;
+            for (let r = 0; r < ROWS; r++) {
+                for (let c = 0; c < COLS; c++) {
+                    if (board[r][c] && board[r][c].id === 'water') {
+                        totalExtinguished += extinguishFireFromCell(r, c);
+                    }
+                }
+            }
+
+            return totalExtinguished;
+        }
+
+        // 3) Verandert aangrenzend hout (boven, onder, links, rechts, inclusief kettingreacties) in vuur
+        function spreadFireToAdjacentWood() {
+            if (!FIRE_ELEMENT) return 0;
+
+            const dirs = [
+                [-1, 0], // boven
+                [1, 0],  // onder
+                [0, -1], // links
+                [0, 1]   // rechts
+            ];
+
+            const queue = [];
+            const queued = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
+
+            for (let r = 0; r < ROWS; r++) {
+                for (let c = 0; c < COLS; c++) {
+                    if (board[r][c] && board[r][c].id === 'fire') {
+                        queue.push([r, c]);
+                        queued[r][c] = true;
+                    }
+                }
+            }
+
+            let ignitedCount = 0;
+
+            while (queue.length > 0) {
+                const current = queue.shift();
+                const r = current[0];
+                const c = current[1];
+
+                for (let d = 0; d < dirs.length; d++) {
+                    const nr = r + dirs[d][0];
+                    const nc = c + dirs[d][1];
+
+                    if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS) {
+                        continue;
+                    }
+
+                    const neighbor = board[nr][nc];
+                    if (neighbor && neighbor.id === 'wood') {
+                        board[nr][nc] = FIRE_ELEMENT;
+                        ignitedCount++;
+
+                        const px = (nc + 0.5) * cellSize;
+                        const py = (nr + 1 + 0.5) * cellSize;
+                        spawnParticles(px, py, '#f97316');
+                        spawnParticles(px, py, '#facc15');
+
+                        popups.push({
+                            x: px,
+                            y: py - cellSize * 0.14,
+                            text: 'FIRE!',
+                            color: '#fb923c',
+                            alpha: 1,
+                            vy: -42,
+                            size: 0.25
+                        });
+
+                        if (!queued[nr][nc]) {
+                            queued[nr][nc] = true;
+                            queue.push([nr, nc]);
+                        }
+                    }
+                }
+            }
+
+            if (ignitedCount > 0) {
+                AudioEngine.ignite();
+                vibrate(ignitedCount > 1 ? [25, 20, 35] : 22);
+            }
+
+            return ignitedCount;
+        }
+
+        // 4) Laat blokjes in elke kolom omlaag zakken naar lege vakjes eronder
+        function applyGravity() {
+            let movedCount = 0;
+
+            for (let c = 0; c < COLS; c++) {
+                let writeRow = ROWS - 1;
+                for (let r = ROWS - 1; r >= 0; r--) {
+                    const cell = board[r][c];
+                    if (cell !== null) {
+                        if (writeRow !== r) {
+                            board[writeRow][c] = cell;
+                            board[r][c] = null;
+                            movedCount++;
+                        }
+                        writeRow--;
+                    }
+                }
+            }
+
+            return movedCount;
+        }
+
+        // 5) Verwijdert volle rijen van 6 blokjes en laat elke cloud (4 aangrenzende air-vierkantjes)
+        // waarvan minstens één air-blokje in een volle rij zit volledig verdwijnen, waarbij de
+        // punten van alle 4 air-blokjes (4 * 10 * level) meetellen alsof ze in dezelfde lijn zijn
+        function clearFullLinesAndTriggeredClouds() {
+            const fullRows = [];
+            const fullRowSet = new Set();
+
+            for (let r = 0; r < ROWS; r++) {
+                let rowFull = true;
+                for (let c = 0; c < COLS; c++) {
+                    if (board[r][c] === null) {
+                        rowFull = false;
+                        break;
+                    }
+                }
+                if (rowFull) {
+                    fullRows.push(r);
+                    fullRowSet.add(r);
+                }
+            }
+
+            if (fullRows.length === 0) return 0;
+
+            const { clouds } = detectClouds();
+            const triggeredCloudCells = new Set();
+            const triggeredClouds = [];
+
+            for (let i = 0; i < clouds.length; i++) {
+                const cl = clouds[i];
+                const touchesFullRow = cl.cells.some(pt => fullRowSet.has(pt.r));
+                if (touchesFullRow) {
+                    triggeredClouds.push(cl);
+                    for (let j = 0; j < cl.cells.length; j++) {
+                        triggeredCloudCells.add(`${cl.cells[j].r},${cl.cells[j].c}`);
+                    }
+                }
+            }
+
+            if (triggeredClouds.length > 0) {
+                AudioEngine.cloudBurst();
+            }
+            AudioEngine.clear();
+            vibrate(triggeredClouds.length > 0 ? [35, 20, 45, 20, 55] : [30, 20, 50]);
+
+            for (let i = 0; i < fullRows.length; i++) {
+                const r = fullRows[i];
+                let rowPoints = 0;
+                const drawY = (r + 1) * cellSize;
+
+                for (let c = 0; c < COLS; c++) {
+                    const el = board[r][c];
+                    const pts = el ? el.basePoints * level : 0;
+                    rowPoints += pts;
+
+                    if (el) {
+                        spawnParticles((c + 0.5) * cellSize, drawY + cellSize * 0.5, el.particleColor);
+                        popups.push({
+                            x: (c + 0.5) * cellSize,
+                            y: drawY + cellSize * 0.5,
+                            text: pts > 0 ? `+${pts}` : '0',
+                            color: pts > 0 ? el.border : '#f87171',
+                            alpha: 1,
+                            vy: -38,
+                            size: 0.27
+                        });
+                    }
+                }
+
+                score += rowPoints;
+                linesCleared++;
+                flashRows.push({ row: r, alpha: 1 });
+
+                popups.push({
+                    x: (COLS * cellSize) / 2,
+                    y: drawY + cellSize * 0.15,
+                    text: `LINE +${rowPoints}`,
+                    color: '#fde047',
+                    alpha: 1,
+                    vy: -60,
+                    size: 0.44
+                });
+            }
+
+            const airPtsPerBlock = AIR_ELEMENT ? AIR_ELEMENT.basePoints * level : 10 * level;
+
+            for (let i = 0; i < triggeredClouds.length; i++) {
+                const cl = triggeredClouds[i];
+                const cloudPoints = cl.cells.length * airPtsPerBlock;
+                score += cloudPoints;
+
+                for (let j = 0; j < cl.cells.length; j++) {
+                    const pt = cl.cells[j];
+                    const px = (pt.c + 0.5) * cellSize;
+                    const py = (pt.r + 1 + 0.5) * cellSize;
+                    spawnParticles(px, py, '#38bdf8');
+                    spawnParticles(px, py, '#e0f2fe');
+
+                    if (!fullRowSet.has(pt.r)) {
+                        popups.push({
+                            x: px,
+                            y: py,
+                            text: `+${airPtsPerBlock}`,
+                            color: '#7dd3fc',
+                            alpha: 1,
+                            vy: -44,
+                            size: 0.26
+                        });
+                    }
+                }
+
+                const cx = (cl.centerC + 0.5) * cellSize;
+                const cy = (cl.centerR + 1 + 0.5) * cellSize;
+                popups.push({
+                    x: cx,
+                    y: cy - cellSize * 0.18,
+                    text: `CLOUD +${cloudPoints}`,
+                    color: '#38bdf8',
+                    alpha: 1,
+                    vy: -52,
+                    size: 0.36
+                });
+            }
+
+            triggeredCloudCells.forEach(key => {
+                const parts = key.split(',');
+                const cr = parseInt(parts[0], 10);
+                const cc = parseInt(parts[1], 10);
+                if (cr >= 0 && cr < ROWS && cc >= 0 && cc < COLS) {
+                    board[cr][cc] = null;
+                }
+            });
+
+            fullRows.sort((a, b) => a - b);
+            for (let i = 0; i < fullRows.length; i++) {
+                board.splice(fullRows[i], 1);
+                board.unshift(Array(COLS).fill(null));
+            }
+
+            const newLevel = Math.floor(linesCleared / LINES_PER_LEVEL) + 1;
+            if (newLevel > level) {
+                level = newLevel;
+                AudioEngine.levelUp();
+                popups.push({
+                    x: (COLS * cellSize) / 2,
+                    y: (ROWS * cellSize) / 2 + cellSize,
+                    text: `LEVEL ${level}!`,
+                    color: '#34d399',
+                    alpha: 1,
+                    vy: -30,
+                    size: 0.56
+                });
+            }
+
+            saveHighScoreIfNeeded();
+            updateHUD();
+            return fullRows.length + triggeredClouds.length;
+        }
+
+        // Kettingloop die alle bordgebeurtenissen verwerkt totdat er niets meer verandert
+        function runChainLoop() {
+            let iterations = 0;
+            const maxIterations = 60;
+
+            while (iterations < maxIterations) {
+                iterations++;
+
+                const slid = slideWaterOnStairs();
+                const extinguished = extinguishAdjacentFireWithWater();
+                const ignited = spreadFireToAdjacentWood();
+                const moved = applyGravity();
+                const cleared = clearFullLinesAndTriggeredClouds();
+
+                if (
+                    slid === 0 &&
+                    extinguished === 0 &&
+                    ignited === 0 &&
+                    moved === 0 &&
+                    cleared === 0
+                ) {
+                    break;
+                }
+            }
+        }
+
+        // Tekent een 8x8 pixel-art sprite (4 frames)
+        function drawPixelSprite(targetCtx, x, y, size, el, frameIdx, alpha = 1) {
+            if (!el || !Array.isArray(el.frames) || el.frames.length === 0) return;
+
+            const pad = size * 0.06;
+            const bx = x + pad;
+            const by = y + pad;
+            const bs = size - pad * 2;
+            const px = bs / 8;
+
+            targetCtx.save();
+            targetCtx.globalAlpha = alpha;
+            targetCtx.imageSmoothingEnabled = false;
+
+            targetCtx.fillStyle = el.bg;
+            targetCtx.fillRect(bx, by, bs, bs);
+
+            const safeFrameIdx = ((Math.floor(frameIdx) || 0) % el.frames.length + el.frames.length) % el.frames.length;
+            const frameGrid = el.frames[safeFrameIdx];
+            if (frameGrid) {
+                for (let row = 0; row < 8; row++) {
+                    const line = frameGrid[row];
+                    if (!line) continue;
+                    for (let col = 0; col < 8; col++) {
+                        const ch = line[col];
+                        if (ch !== '.') {
+                            targetCtx.fillStyle = el.palette[ch];
+                            targetCtx.fillRect(
+                                bx + col * px,
+                                by + row * px,
+                                Math.ceil(px),
+                                Math.ceil(px)
+                            );
+                        }
+                    }
+                }
+            }
+
+            targetCtx.strokeStyle = el.border;
+            targetCtx.lineWidth = Math.max(1, size * 0.03);
+            targetCtx.strokeRect(bx, by, bs, bs);
+
+            targetCtx.restore();
+        }
+
+        // Tekent de gloeiend blauwe rand en cloud-accenten rond air-blokjes van een cloud
+        function drawCloudGlowOverlay(targetCtx, r, c, cloudCellSet, frameIdx) {
+            const x = c * cellSize;
+            const y = (r + 1) * cellSize;
+            const pad = cellSize * 0.04;
+            const bx = x + pad;
+            const by = y + pad;
+            const bs = cellSize - pad * 2;
+            const pulse = 0.65 + 0.35 * Math.sin(animTime * 6 + (r + c));
+
+            targetCtx.save();
+            targetCtx.fillStyle = `rgba(56, 189, 248, ${0.14 + 0.08 * pulse})`;
+            targetCtx.fillRect(bx, by, bs, bs);
+
+            const hasTop = cloudCellSet.has(`${r - 1},${c}`);
+            const hasBottom = cloudCellSet.has(`${r + 1},${c}`);
+            const hasLeft = cloudCellSet.has(`${r},${c - 1}`);
+            const hasRight = cloudCellSet.has(`${r},${c + 1}`);
+
+            targetCtx.shadowColor = '#38bdf8';
+            targetCtx.shadowBlur = Math.max(8, cellSize * 0.24 * pulse);
+            targetCtx.strokeStyle = `rgba(125, 211, 252, ${0.85 + 0.15 * pulse})`;
+            targetCtx.lineWidth = Math.max(2, cellSize * 0.065);
+
+            if (!hasTop) {
+                targetCtx.beginPath();
+                targetCtx.moveTo(bx, by);
+                targetCtx.lineTo(bx + bs, by);
+                targetCtx.stroke();
+            }
+            if (!hasBottom) {
+                targetCtx.beginPath();
+                targetCtx.moveTo(bx, by + bs);
+                targetCtx.lineTo(bx + bs, by + bs);
+                targetCtx.stroke();
+            }
+            if (!hasLeft) {
+                targetCtx.beginPath();
+                targetCtx.moveTo(bx, by);
+                targetCtx.lineTo(bx, by + bs);
+                targetCtx.stroke();
+            }
+            if (!hasRight) {
+                targetCtx.beginPath();
+                targetCtx.moveTo(bx + bs, by);
+                targetCtx.lineTo(bx + bs, by + bs);
+                targetCtx.stroke();
+            }
+
+            targetCtx.shadowBlur = 4;
+            targetCtx.fillStyle = `rgba(224, 242, 254, ${0.55 + 0.25 * Math.cos(animTime * 4 + frameIdx)})`;
+            const puffR = Math.max(2, cellSize * 0.075);
+            if (!hasTop && !hasLeft) {
+                targetCtx.beginPath();
+                targetCtx.arc(bx + puffR, by + puffR, puffR, 0, Math.PI * 2);
+                targetCtx.fill();
+            }
+            if (!hasTop && !hasRight) {
+                targetCtx.beginPath();
+                targetCtx.arc(bx + bs - puffR, by + puffR, puffR, 0, Math.PI * 2);
+                targetCtx.fill();
+            }
+            if (!hasBottom && !hasLeft) {
+                targetCtx.beginPath();
+                targetCtx.arc(bx + puffR, by + bs - puffR, puffR, 0, Math.PI * 2);
+                targetCtx.fill();
+            }
+            if (!hasBottom && !hasRight) {
+                targetCtx.beginPath();
+                targetCtx.arc(bx + bs - puffR, by + bs - puffR, puffR, 0, Math.PI * 2);
+                targetCtx.fill();
+            }
+
+            targetCtx.restore();
+        }
+
+        function drawNextPreview(frameIdx) {
+            if (!nextElement) return;
+            nextCtx.clearRect(0, 0, nextCanvas.width, nextCanvas.height);
+            drawPixelSprite(nextCtx, 0, 0, nextCanvas.width, nextElement, frameIdx, 1);
+        }
+
+        function update(dt) {
+            animTime += dt;
+
+            if (!isGameOver && !projectile) {
+                shotTimeLeft = Math.max(0, shotTimeLeft - dt);
+                updateHUD();
+                if (shotTimeLeft <= 0) {
+                    fireCurrentBlock(true);
+                }
+            }
+
+            if (projectile) {
+                projectile.y += projectile.speed * dt;
+                const destY = (projectile.targetRow + 1) * cellSize;
+                if (projectile.y >= destY) {
+                    board[projectile.targetRow][projectile.col] = projectile.element;
+                    AudioEngine.land();
+                    projectile = null;
+
+                    runChainLoop();
+
+                    if (areAllColumnsFull()) {
+                        triggerGameOver();
+                    }
+                }
+            }
+
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.alpha -= dt * 2.2;
+                if (p.alpha <= 0) {
+                    particles.splice(i, 1);
+                }
+            }
+
+            for (let i = popups.length - 1; i >= 0; i--) {
+                const f = popups[i];
+                f.y += f.vy * dt;
+                f.alpha -= dt * 1.1;
+                if (f.alpha <= 0) {
+                    popups.splice(i, 1);
+                }
+            }
+
+            for (let i = flashRows.length - 1; i >= 0; i--) {
+                flashRows[i].alpha -= dt * 4.5;
+                if (flashRows[i].alpha <= 0) {
+                    flashRows.splice(i, 1);
+                }
+            }
+        }
+
+        function render() {
+            const w = COLS * cellSize;
+            const h = VISUAL_ROWS * cellSize;
+            if (!Number.isFinite(w) || !Number.isFinite(h) || w <= 0 || h <= 0) return;
+
+            const frameIdx = Math.floor(animTime * 4);
+            drawNextPreview(frameIdx);
+
+            ctx.clearRect(0, 0, w, h);
+
+            // Kanonrij bovenaan (rij 0)
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(0, 0, w, cellSize);
+
+            // Raster van het 6x12 speelveld (rijen 1..12)
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.10)';
+            ctx.lineWidth = 1;
+            for (let c = 0; c <= COLS; c++) {
+                ctx.beginPath();
+                ctx.moveTo(c * cellSize, cellSize);
+                ctx.lineTo(c * cellSize, h);
+                ctx.stroke();
+            }
+            for (let r = 1; r <= VISUAL_ROWS; r++) {
+                ctx.beginPath();
+                ctx.moveTo(0, r * cellSize);
+                ctx.lineTo(w, r * cellSize);
+                ctx.stroke();
+            }
+
+            // Scheidingslijn tussen kanonrij en speelveld
+            ctx.strokeStyle = 'rgba(239, 68, 68, 0.65)';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([6, 4]);
+            ctx.beginPath();
+            ctx.moveTo(0, cellSize);
+            ctx.lineTo(w, cellSize);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Richtlijn en ghost-blokje op landingspositie
+            if (!isGameOver) {
+                const gx = launcherCol * cellSize;
+                ctx.fillStyle = 'rgba(56, 189, 248, 0.08)';
+                ctx.fillRect(gx, cellSize, cellSize, ROWS * cellSize);
+
+                ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([4, 4]);
+                ctx.beginPath();
+                ctx.moveTo(gx + cellSize / 2, cellSize);
+                ctx.lineTo(gx + cellSize / 2, h);
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                const targetRow = findTargetRow(launcherCol);
+                if (targetRow !== -1 && currentElement) {
+                    drawPixelSprite(ctx, gx, (targetRow + 1) * cellSize, cellSize, currentElement, frameIdx, 0.28);
+                }
+            }
+
+            // Clouds en geplaatste blokjes in het speelveld
+            const { clouds, cloudCellSet } = detectClouds();
+
+            for (let r = 0; r < ROWS; r++) {
+                for (let c = 0; c < COLS; c++) {
+                    if (board[r][c]) {
+                        drawPixelSprite(ctx, c * cellSize, (r + 1) * cellSize, cellSize, board[r][c], frameIdx, 1);
+                        if (cloudCellSet.has(`${r},${c}`)) {
+                            drawCloudGlowOverlay(ctx, r, c, cloudCellSet, frameIdx);
+                        }
+                    }
+                }
+            }
+
+            for (let i = 0; i < clouds.length; i++) {
+                const cl = clouds[i];
+                const badgeX = (cl.centerC + 0.5) * cellSize;
+                const badgeY = (cl.centerR + 1 + 0.5) * cellSize;
+
+                ctx.save();
+                ctx.shadowColor = '#38bdf8';
+                ctx.shadowBlur = 10;
+                ctx.font = `900 ${Math.max(9, Math.floor(cellSize * 0.21))}px Orbitron, sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.lineWidth = 3;
+                ctx.strokeStyle = 'rgba(2, 6, 23, 0.92)';
+                ctx.strokeText('CLOUD', badgeX, badgeY);
+                ctx.fillStyle = '#e0f2fe';
+                ctx.fillText('CLOUD', badgeX, badgeY);
+                ctx.restore();
+            }
+
+            // Flits-effect op weggespeelde rijen
+            for (let i = 0; i < flashRows.length; i++) {
+                const f = flashRows[i];
+                ctx.fillStyle = `rgba(255, 255, 255, ${f.alpha * 0.75})`;
+                ctx.fillRect(0, (f.row + 1) * cellSize, w, cellSize);
+            }
+
+            // Vallend projectiel
+            if (projectile) {
+                drawPixelSprite(ctx, projectile.col * cellSize, projectile.y, cellSize, projectile.element, frameIdx, 1);
+            }
+
+            // Kanon bovenaan + schiettimer-indicator langs onderrand van het kanon
+            const lx = launcherCol * cellSize;
+            ctx.fillStyle = '#334155';
+            ctx.fillRect(lx + cellSize * 0.06, cellSize * 0.04, cellSize * 0.88, cellSize * 0.92);
+            if (currentElement) {
+                drawPixelSprite(ctx, lx, 0, cellSize, currentElement, frameIdx, 1);
+            }
+
+            if (!isGameOver) {
+                const ratio = Math.max(0, Math.min(1, shotTimeLeft / Math.max(0.1, turnDuration)));
+                const barH = Math.max(3, cellSize * 0.07);
+                const barY = cellSize - barH - 1;
+                ctx.fillStyle = 'rgba(2, 6, 23, 0.75)';
+                ctx.fillRect(lx + cellSize * 0.08, barY, cellSize * 0.84, barH);
+                ctx.fillStyle = ratio <= 0.25 ? '#ef4444' : '#38bdf8';
+                ctx.fillRect(lx + cellSize * 0.08, barY, cellSize * 0.84 * ratio, barH);
+            }
+
+            // Pixel-deeltjes
+            for (let i = 0; i < particles.length; i++) {
+                const p = particles[i];
+                ctx.save();
+                ctx.globalAlpha = p.alpha;
+                ctx.fillStyle = p.color;
+                ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+                ctx.restore();
+            }
+
+            // Zwevende score- en statuspopups
+            for (let i = 0; i < popups.length; i++) {
+                const f = popups[i];
+                ctx.save();
+                ctx.globalAlpha = f.alpha;
+                ctx.font = `900 ${Math.floor(cellSize * (f.size || 0.35))}px Orbitron, sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.lineWidth = 3.5;
+                ctx.strokeStyle = 'rgba(0, 0, 0, 0.9)';
+                ctx.strokeText(f.text, f.x, f.y);
+                ctx.fillStyle = f.color;
+                ctx.fillText(f.text, f.x, f.y);
+                ctx.restore();
+            }
+        }
+
+        function loop(timestamp) {
+            const dt = Math.min(0.05, (timestamp - lastTime) / 1000 || 0);
+            lastTime = timestamp;
+            update(dt);
+            render();
+            requestAnimationFrame(loop);
+        }
+
+        // Directe aanraakbesturing op het bord: tikken/slepen en loslaten om te schieten
+        let isDragging = false;
+        function setColFromClientX(clientX) {
+            const rect = canvas.getBoundingClientRect();
+            const col = Math.floor((clientX - rect.left) / (rect.width / COLS));
+            const nextCol = Math.max(0, Math.min(COLS - 1, col));
+            if (nextCol !== launcherCol) {
+                launcherCol = nextCol;
+                AudioEngine.move();
+            }
+        }
+
+        canvas.addEventListener('pointerdown', (e) => {
+            if (isGameOver) return;
+            e.preventDefault();
+            AudioEngine.init();
+            isDragging = true;
+            setColFromClientX(e.clientX);
+        });
+
+        canvas.addEventListener('pointermove', (e) => {
+            if (!isDragging || isGameOver) return;
+            e.preventDefault();
+            setColFromClientX(e.clientX);
+        });
+
+        canvas.addEventListener('pointerup', (e) => {
+            if (!isDragging || isGameOver) return;
+            e.preventDefault();
+            isDragging = false;
+            setColFromClientX(e.clientX);
+            fireCurrentBlock(false);
+        });
+
+        canvas.addEventListener('pointercancel', () => {
+            isDragging = false;
+        });
+
+        // Grote LINKS, VUUR en RECHTS knoppen onderaan
+        document.getElementById('btn-left').addEventListener('click', () => {
+            if (isGameOver) return;
+            AudioEngine.init();
+            if (launcherCol > 0) {
+                launcherCol--;
+                AudioEngine.move();
+                vibrate(8);
+            }
+        });
+
+        document.getElementById('btn-right').addEventListener('click', () => {
+            if (isGameOver) return;
+            AudioEngine.init();
+            if (launcherCol < COLS - 1) {
+                launcherCol++;
+                AudioEngine.move();
+                vibrate(8);
+            }
+        });
+
+        document.getElementById('btn-shoot').addEventListener('click', () => fireCurrentBlock(false));
+
+        // Header- en Game Over knoppen
+        document.getElementById('btn-sound').addEventListener('click', () => AudioEngine.toggle());
+        document.getElementById('btn-restart').addEventListener('click', resetGame);
+        document.getElementById('btn-play-again').addEventListener('click', resetGame);
+
+        // Toetsenbordbesturing voor desktop (met voorkoming van standaard scrollgedrag)
+        window.addEventListener('keydown', (e) => {
+            if (isGameOver) {
+                if (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyR') {
+                    e.preventDefault();
+                    resetGame();
+                }
+                return;
+            }
+            if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+                e.preventDefault();
+                AudioEngine.init();
+                if (launcherCol > 0) {
+                    launcherCol--;
+                    AudioEngine.move();
+                }
+            } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+                e.preventDefault();
+                AudioEngine.init();
+                if (launcherCol < COLS - 1) {
+                    launcherCol++;
+                    AudioEngine.move();
+                }
+            } else if (e.code === 'Space' || e.code === 'ArrowDown' || e.code === 'KeyS' || e.code === 'Enter') {
+                e.preventDefault();
+                fireCurrentBlock(false);
+            } else if (e.code === 'KeyM') {
+                e.preventDefault();
+                AudioEngine.toggle();
+            } else if (e.code === 'KeyR') {
+                e.preventDefault();
+                resetGame();
+            } else if (e.key >= '1' && e.key <= String(COLS)) {
+                e.preventDefault();
+                AudioEngine.init();
+                const targetCol = parseInt(e.key, 10) - 1;
+                if (targetCol !== launcherCol) {
+                    launcherCol = targetCol;
+                    AudioEngine.move();
+                }
+            }
+        });
+
+        window.addEventListener('resize', resizeCanvas);
+        window.addEventListener('orientationchange', () => {
+            resizeCanvas();
+            setTimeout(resizeCanvas, 120);
+        });
+
+        if (typeof ResizeObserver !== 'undefined') {
+            new ResizeObserver(() => resizeCanvas()).observe(boardFrame);
+        }
+
+        function bootGame() {
+            resizeCanvas();
+            resetGame();
+            render();
+            lastTime = performance.now();
+            requestAnimationFrame(loop);
+        }
+
+        if (document.readyState === 'complete' || document.readyState === 'interactive') {
+            bootGame();
+        } else {
+            window.addEventListener('DOMContentLoaded', bootGame, { once: true });
+        }
+    </script>
+</body>
+</html>

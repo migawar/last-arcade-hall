@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>LAST ARCADE HALL</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -168,13 +168,32 @@
       position: relative;
       z-index: 10;
     }
+    /* --- Polish --- */
+    .crt-scanlines::after { opacity: .5; }
+    h1 { text-shadow: -3px 0 #ff2e54, 3px 0 #38f2ff, 0 6px 0 #1e2454, 0 0 28px rgba(255,209,59,.45); font-size: clamp(1.35rem, 5.5vw, 3rem) !important; }
+    .cabinet-card { border-color: var(--accent); border-top-width: 8px; }
+    .cabinet-card:hover, .cabinet-card:focus-within {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px #020308, 0 12px 0 #1e2454, 0 0 32px color-mix(in srgb, var(--accent) 45%, transparent);
+    }
+    .pixel-preview { border: 6px solid #1b2250; border-radius: 14px; outline: 2px solid var(--accent);
+      box-shadow: inset 0 0 28px color-mix(in srgb, var(--accent) 28%, transparent); }
+    .btn-leaf { background: linear-gradient(180deg,#22a558,#0f6b36); border: 2px solid #86efac; box-shadow: 0 3px 0 #05301a; color: #fff; }
+    .alpha-grid { display: grid; grid-template-columns: repeat(6, 20px); grid-auto-rows: 20px; gap: 3px; }
+    .px-block { box-shadow: inset 3px 3px 0 rgba(255,255,255,.4), inset -3px -3px 0 rgba(0,0,0,.35); }
+    .px-block.empty { box-shadow: inset 0 0 0 1px rgba(107,114,255,.25); }
+    a:focus-visible, button:focus-visible { outline: 3px solid var(--atari-gold); outline-offset: 3px; }
+    @media (prefers-reduced-motion: reduce) {
+      .atari-blink { animation: none; }
+      .cabinet-card { transition: none; }
+    }
   </style>
 </head>
 <body class="space-grid-bg crt-scanlines flex flex-col min-h-screen w-full">
   <!-- Moving Atari Space-Grid & stars background -->
   <canvas id="bgCanvas"></canvas>
 
-  <div class="content-layer flex flex-col min-h-screen w-full max-w-5xl mx-auto px-3 sm:px-5 py-3 sm:py-5">
+  <div class="content-layer flex flex-col min-h-screen w-full max-w-6xl mx-auto px-3 sm:px-5 py-3 sm:py-5">
     <!-- Top Atari HUD bar -->
     <header class="atari-panel px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2 mb-6 sm:mb-8">
       <div class="flex items-center gap-2 sm:gap-3">
@@ -188,7 +207,7 @@
 
       <div class="flex items-center gap-3 sm:gap-4">
         <div class="hidden sm:flex items-center gap-2 font-atari-sub text-lg text-[#ffd13b]">
-          <span>2 CABINETS ONLINE</span>
+          <span>3 CABINETS ONLINE</span>
           <span class="w-2 h-2 bg-[#00e676] inline-block atari-blink"></span>
         </div>
         <button id="soundBtn" type="button" aria-label="Toggle sound" class="ctrl-btn btn-ghost px-2.5 py-1 text-[9px] sm:text-[10px]">
@@ -209,7 +228,7 @@
       </h1>
 
       <p class="font-atari-sub text-xl sm:text-2xl text-[#dce3ff] max-w-2xl mx-auto leading-snug mb-3">
-        THE LAST ARCADE HALL IN SPACE. PICK A CABINET AND START PLAYING RIGHT AWAY.
+        The last arcade hall in space. Pick a cabinet and start playing right away.
       </p>
 
       <p class="text-[9px] sm:text-[10px] text-[#00e676] tracking-widest atari-blink">
@@ -218,9 +237,9 @@
     </section>
 
     <!-- Arcade Cabinets Grid -->
-    <main class="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-7 mb-8 flex-1 items-start">
+    <main class="grid grid-cols-1 lg:grid-cols-3 gap-7 mb-8 flex-1 items-stretch w-full max-w-md lg:max-w-none mx-auto">
       <!-- Cabinet 1: Retro Gamut Blaster (RGB) -->
-      <article class="cabinet-card p-4 sm:p-5 flex flex-col justify-between h-full">
+      <article style="--accent:#ff4766" class="cabinet-card p-4 sm:p-5 flex flex-col justify-between h-full">
         <div>
           <div class="flex items-center justify-between gap-2 mb-3">
             <span class="text-[9px] text-[#9aa5ff]">CABINET 01</span>
@@ -269,7 +288,7 @@
           <div class="text-[9px] text-[#38f2ff] mb-3 tracking-wider">ALIAS: RGB</div>
 
           <p class="font-atari-sub text-lg sm:text-xl text-[#dce3ff] leading-snug mb-4">
-            FLY THROUGH THE 8×8 SPACE GRID AND SHOOT ALL ROWS DOWN TO THE BOTTOM. MATCH 3+ IN A ROW, TETRIS SHAPES, OR USE THE 2×2 BOMB!
+            Fly through the 8×8 space grid and shoot all rows down to the bottom. Match 3+ in a row, Tetris shapes, or use the 2×2 bomb!
           </p>
 
           <div class="flex flex-wrap gap-1.5 mb-5 font-atari-sub text-base">
@@ -285,7 +304,7 @@
       </article>
 
       <!-- Cabinet 2: ARCADION -->
-      <article class="cabinet-card p-4 sm:p-5 flex flex-col justify-between h-full">
+      <article style="--accent:#38f2ff" class="cabinet-card p-4 sm:p-5 flex flex-col justify-between h-full">
         <div>
           <div class="flex items-center justify-between gap-2 mb-3">
             <span class="text-[9px] text-[#9aa5ff]">CABINET 02</span>
@@ -337,7 +356,7 @@
           <div class="text-[9px] text-[#38f2ff] mb-3 tracking-wider">ENGLISH EDITION</div>
 
           <p class="font-atari-sub text-lg sm:text-xl text-[#dce3ff] leading-snug mb-4">
-            YOU DESCEND FASTER AND FASTER! SHOOT TETRIS BLOCKS, BOMBS, BREAKOUT BALLS, KONG BARRELS, AND PUYOS DOWNWARD TO CLEAR ROWS.
+            You descend faster and faster! Shoot Tetris blocks, bombs, Breakout balls, Kong barrels and Puyos downward to clear rows.
           </p>
 
           <div class="flex flex-wrap gap-1.5 mb-5 font-atari-sub text-base">
@@ -351,12 +370,35 @@
           ▶ PLAY ARCADION
         </a>
       </article>
+      <!-- Cabinet 3: ALPHA -->
+      <article style="--accent:#4ade80" class="cabinet-card p-4 sm:p-5 flex flex-col justify-between h-full">
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <span class="text-[9px] text-[#9aa5ff]">CABINET 03</span>
+            <span class="text-[8px] px-2 py-0.5 bg-[#040714] border border-[#00e676] text-[#00e676]">NEW</span>
+          </div>
+          <div class="pixel-preview w-full h-36 sm:h-40 mb-4 flex items-center justify-center" aria-hidden="true">
+            <div class="alpha-grid"><span class="px-block empty" style="background:transparent"></span><span class="px-block empty" style="background:transparent"></span><span class="px-block" style="background:#f97316"></span><span class="px-block empty" style="background:transparent"></span><span class="px-block empty" style="background:transparent"></span><span class="px-block empty" style="background:transparent"></span><span class="px-block empty" style="background:transparent"></span><span class="px-block empty" style="background:transparent"></span><span class="px-block empty" style="background:transparent"></span><span class="px-block empty" style="background:transparent"></span><span class="px-block empty" style="background:transparent"></span><span class="px-block empty" style="background:transparent"></span><span class="px-block" style="background:#cbd5e1"></span><span class="px-block empty" style="background:transparent"></span><span class="px-block empty" style="background:transparent"></span><span class="px-block empty" style="background:transparent"></span><span class="px-block empty" style="background:transparent"></span><span class="px-block" style="background:#38bdf8"></span><span class="px-block" style="background:#cbd5e1"></span><span class="px-block" style="background:#cbd5e1"></span><span class="px-block empty" style="background:transparent"></span><span class="px-block" style="background:#4ade80"></span><span class="px-block empty" style="background:transparent"></span><span class="px-block" style="background:#38bdf8"></span><span class="px-block" style="background:#cbd5e1"></span><span class="px-block" style="background:#cbd5e1"></span><span class="px-block" style="background:#4ade80"></span><span class="px-block" style="background:#4ade80"></span><span class="px-block" style="background:#f97316"></span><span class="px-block" style="background:#38bdf8"></span></div>
+          </div>
+          <h2 class="text-sm sm:text-base text-[#ffd13b] leading-snug mb-1.5">ALPHA</h2>
+          <div class="text-[9px] text-[#38f2ff] mb-3 tracking-wider">ELEMENT SHOOTER</div>
+          <p class="font-atari-sub text-lg sm:text-xl text-[#dce3ff] leading-snug mb-4">
+            Fire elements down into the grid and clear full rows. Water douses fire, fire burns wood and four air blocks form a cloud.
+          </p>
+          <div class="flex flex-wrap gap-1.5 mb-5 font-atari-sub text-base">
+            <span class="px-2 py-0.5 bg-[#050817] border border-[#4d5ba8] text-[#4ade80]">PUZZLE</span><span class="px-2 py-0.5 bg-[#050817] border border-[#4d5ba8] text-[#fb923c]">ELEMENTS</span><span class="px-2 py-0.5 bg-[#050817] border border-[#4d5ba8] text-[#82b1ff]">PORTRAIT</span>
+          </div>
+        </div>
+        <a href="alpha.html" data-sfx="launch" class="ctrl-btn btn-leaf w-full py-3.5 text-[10px] sm:text-xs tracking-wider">
+          ▶ PLAY ALPHA
+        </a>
+      </article>
     </main>
 
     <!-- Bottom Atari bar -->
     <footer class="atari-panel px-3 sm:px-4 py-2.5 flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
       <div class="font-atari-sub text-lg text-[#9aa5ff]">
-        <span>TIP:</span> <span class="text-white">KEEP</span> <span class="text-[#ffd13b]">RGB.html</span> <span class="text-white">AND</span> <span class="text-[#ffd13b]">ARCADION_EN.html</span> <span class="text-white">IN THE SAME FOLDER.</span>
+        <span>TIP:</span> <span class="text-white">KEEP</span> <span class="text-[#ffd13b]">RGB.html</span> <span class="text-white">,</span> <span class="text-[#ffd13b]">ARCADION_EN.html</span> <span class="text-white">AND</span> <span class="text-[#ffd13b]">alpha.html</span> <span class="text-white">IN THE SAME FOLDER.</span>
       </div>
       <div class="text-[8px] sm:text-[9px] text-[#38f2ff] tracking-wider shrink-0">
         © 2026 LAST ARCADE HALL
@@ -484,7 +526,7 @@
         }
         ctx.restore();
 
-        requestAnimationFrame(drawBg);
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) requestAnimationFrame(drawBg);
       }
 
       window.addEventListener('resize', resize);
